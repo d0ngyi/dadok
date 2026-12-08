@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 @Service
@@ -16,7 +17,7 @@ public class BookService {
     private final BookRepository bookRepository;
 
     @Transactional
-    public Book registerBook(String title, String author, String isbn){
+    public Book registerBook(String title, String author, String isbn, String publisher, LocalDate publishedDate, String description, String thumbnailUrl){
 
 //        Optional<Book> foundBook = bookRepository.findByIsbn(isbn);
 
@@ -28,6 +29,6 @@ public class BookService {
 //            return foundBook.get();
 //        }
 
-        return bookRepository.findByIsbn(isbn).orElseGet(() -> bookRepository.save(new Book(title, author, isbn)));
+        return bookRepository.findByIsbn(isbn).orElseGet(() -> bookRepository.save(new Book(title, author, isbn, publisher,publishedDate,description, thumbnailUrl)));
     }
 }
