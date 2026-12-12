@@ -1,6 +1,7 @@
 package com.dadok.service;
 
 import com.dadok.client.KakaoBookClient;
+import com.dadok.dto.BookCreateRequestDTO;
 import com.dadok.dto.BookSearchResponseDTO;
 import com.dadok.dto.KakaoBookResponseDTO;
 import com.dadok.entity.Book;
@@ -42,5 +43,10 @@ public class BookService {
         return response.documents().stream()
                 .map(BookSearchResponseDTO::from)
                 .toList();
+    }
+
+    @Transactional
+    public Book registerBook(BookCreateRequestDTO dto){
+        return registerBook(dto.title(), dto.author(), dto.isbn(), dto.publisher(), dto.publishedDate(), dto.description(), dto.thumbnailUrl());
     }
 }
