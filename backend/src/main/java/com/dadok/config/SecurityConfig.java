@@ -11,6 +11,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
 @Configuration
 @RequiredArgsConstructor
@@ -25,14 +27,24 @@ public class SecurityConfig {
             @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl
     ) throws Exception {
         http
-                // 지금은 Postman으로 테스트하는 API 서버라 CSRF 보호는 끈다. (프론트 붙일 때 다시 검토)
-                .csrf(csrf -> csrf.disable())
+                // CSRF 보호: 다른 사이트가 내 로그인 쿠키를 이용해 몰래 POST 를 보내는 공격을 막는다.
+                // 서버가 XSRF-TOKEN 쿠키에 토큰을 담아 주면, 프론트(api.js)는 POST/PUT/PATCH/DELETE 때
+                // 그 값을 X-XSRF-TOKEN 헤더로 같이 보낸다. 다른 사이트는 우리 쿠키를 읽을 수 없어서 헤더를 못 만든다.
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(csrfTokenRepository())
+                        .csrfTokenRequestHandler(csrfRequestHandler()))
 
                 // 어떤 주소를 누가 쓸 수 있는지
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/reviews/**").authenticated() // 리뷰 작성: 로그인 필요
-                        .requestMatchers("/api/users/me").authenticated()                     // 내 정보: 로그인 필요
+                        .requestMatchers(HttpMethod.PUT, "/api/reviews/**").authenticated()  // 리뷰 수정: 로그인 필요
+                        .requestMatchers(HttpMethod.DELETE, "/api/reviews/**").authenticated() // 리뷰 삭제: 로그인 필요
+                        .requestMatchers("/api/users/me", "/api/users/me/**").authenticated()                     // 내 정보: 로그인 필요
                         .requestMatchers("/api/notes/**").authenticated()                     // 독서노트: 로그인 필요
+                        .requestMatchers("/api/stats/**", "/api/stats").authenticated()       // 통계·목표: 로그인 필요
+                        .requestMatchers("/api/wishlist/**", "/api/wishlist").authenticated() // 읽고 싶은 책: 로그인 필요
+                        .requestMatchers("/api/shelf/**", "/api/shelf").authenticated()       // 내 책장: 로그인 필요
+                        .requestMatchers("/api/quotes/**", "/api/quotes").authenticated()     // 문장 수집: 로그인 필요
                         .anyRequest().permitAll()                                             // 나머지(검색 등): 누구나
                 )
 
@@ -54,5 +66,20 @@ public class SecurityConfig {
                 );
 
         return http.build();
+    }
+
+    // 토큰을 쿠키에 저장. 프론트 JS 가 읽어야 하므로 HttpOnly 는 끈다
+    private CookieCsrfTokenRepository csrfTokenRepository() {
+        CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        repository.setCookiePath("/");
+        return repository;
+    }
+
+    // 요청마다 토큰을 바로 만들어서 첫 응답부터 XSRF-TOKEN 쿠키가 내려가게 한다
+    // (기본값은 "필요할 때까지 미루기"라서 쿠키가 늦게 생긴다)
+    private CsrfTokenRequestAttributeHandler csrfRequestHandler() {
+        CsrfTokenRequestAttributeHandler handler = new CsrfTokenRequestAttributeHandler();
+        handler.setCsrfRequestAttributeName(null);
+        return handler;
     }
 }

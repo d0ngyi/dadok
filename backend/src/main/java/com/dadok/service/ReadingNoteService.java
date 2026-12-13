@@ -1,9 +1,11 @@
 package com.dadok.service;
 
 import com.dadok.dto.ReadingNoteCreateRequestDTO;
+import com.dadok.dto.ReadingNoteUpdateRequestDTO;
 import com.dadok.entity.Book;
 import com.dadok.entity.ReadingNote;
 import com.dadok.entity.User;
+import com.dadok.repository.NoteLikeRepository;
 import com.dadok.repository.ReadingNoteRepository;
 import com.dadok.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +25,7 @@ public class ReadingNoteService {
     private final UserRepository userRepository;
     private final BookService bookService;
     private final FinishedBookService finishedBookService;
+    private final NoteLikeRepository noteLikeRepository;
 
     @Transactional
     public ReadingNote createNote(Long userId, ReadingNoteCreateRequestDTO dto) {
@@ -52,6 +55,7 @@ public class ReadingNoteService {
                 dto.readDate(),
                 dto.page(),
                 dto.finished(),
+                dto.publicNote(),
                 dto.content().trim()
         );
         ReadingNote saved = readingNoteRepository.save(note);
@@ -74,7 +78,34 @@ public class ReadingNoteService {
         ReadingNote note = readingNoteRepository.findById(noteId)
                 .filter(n -> n.getUser().getId().equals(userId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        noteLikeRepository.deleteAllByNoteId(note.getId()); // 공감이 노트를 참조하고 있으니 먼저 지운다
         readingNoteRepository.delete(note);
+    }
+
+    // 공개 / 비공개 바꾸기 (내 노트만)
+    @Transactional
+    public ReadingNote changeVisibility(Long userId, Long noteId, boolean publicNote) {
+        ReadingNote note = readingNoteRepository.findById(noteId)
+                .filter(n -> n.getUser().getId().equals(userId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        note.changeVisibility(publicNote); // 변경 감지로 자동 UPDATE
+        return note;
+    }
+
+    // 기록 수정 (내 노트만)
+    @Transactional
+    public ReadingNote updateNote(Long userId, Long noteId, ReadingNoteUpdateRequestDTO dto) {
+        if (isBlank(dto.content()) || dto.readDate() == null) {
+            throw new IllegalArgumentException("읽은 날짜와 기록은 꼭 적어야 해요.");
+        }
+        if (dto.page() != null && dto.page() < 0) {
+            throw new IllegalArgumentException("페이지는 0 이상이어야 해요.");
+        }
+        ReadingNote note = readingNoteRepository.findById(noteId)
+                .filter(n -> n.getUser().getId().equals(userId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        note.update(dto.readDate(), dto.page(), dto.content().trim());
+        return note; // 변경 감지로 자동 UPDATE
     }
 
     private boolean isBlank(String value) {

@@ -1,6 +1,8 @@
 package com.dadok.controller;
 
+import com.dadok.dto.NoteVisibilityRequestDTO;
 import com.dadok.dto.ReadingNoteCreateRequestDTO;
+import com.dadok.dto.ReadingNoteUpdateRequestDTO;
 import com.dadok.dto.ReadingNoteResponseDTO;
 import com.dadok.service.ReadingNoteService;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +42,23 @@ public class ReadingNoteController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteNote(@AuthenticationPrincipal OAuth2User principal, @PathVariable Long id) {
         readingNoteService.deleteNote(userId(principal), id);
+    }
+
+    // PUT /api/notes/{id} : 기록 수정 { readDate, page, content }
+    @PutMapping("/{id}")
+    public ReadingNoteResponseDTO updateNote(@AuthenticationPrincipal OAuth2User principal,
+                                             @PathVariable Long id,
+                                             @RequestBody ReadingNoteUpdateRequestDTO requestDTO) {
+        return ReadingNoteResponseDTO.from(readingNoteService.updateNote(userId(principal), id, requestDTO));
+    }
+
+    // PATCH /api/notes/{id}/visibility : { publicNote: true/false }
+    @PatchMapping("/{id}/visibility")
+    public ReadingNoteResponseDTO changeVisibility(@AuthenticationPrincipal OAuth2User principal,
+                                                   @PathVariable Long id,
+                                                   @RequestBody NoteVisibilityRequestDTO requestDTO) {
+        return ReadingNoteResponseDTO.from(
+                readingNoteService.changeVisibility(userId(principal), id, requestDTO.publicNote()));
     }
 
     private Long userId(OAuth2User principal) {

@@ -1,39 +1,39 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Loader2, Search, X } from 'lucide-react'
-import { searchBooks } from '../api.js'
+import { useBookSearch } from '../hooks.js'
+import BookOptions from './BookOptions.jsx'
 
 // 책 이름을 입력하면 카카오 책 검색 API로 후보를 보여 주는 입력창
 // - 후보를 고르면 onSelect(book) : isbn, 표지까지 있는 책
 // - 고르지 않고 그냥 적어도 됨 : onTitleChange(text) 로 제목만 전달
-export default function BookSearchInput({ selected, onSelect, title, onTitleChange }) {
-  const [results, setResults] = useState([])
+// - ↑↓ 로 후보 이동, Enter 로 선택, Esc 로 닫기
+export default function BookSearchInput({ selected, onSelect, title, onTitleChange, placeholder = '책 이름으로 검색' }) {
   const [open, setOpen] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const boxRef = useRef(null)
+  const [active, setActive] = useState(-1)
+  const { results, loading } = useBookSearch(title, { enabled: !selected })
 
-  // 입력이 멈추고 0.3초 뒤에 검색 (글자 하나마다 API를 부르지 않도록 = debounce)
-  useEffect(() => {
-    const query = title.trim()
-    if (selected || query.length < 2) {
-      setResults([])
-      return
+  const pick = (book) => {
+    onSelect(book)
+    setOpen(false)
+    setActive(-1)
+  }
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setOpen(true)
+      setActive((i) => Math.min(i + 1, results.length - 1))
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setActive((i) => Math.max(i - 1, -1))
+    } else if (e.key === 'Enter') {
+      // 폼이 제출되지 않도록 막고, 고른 후보가 있으면 선택
+      e.preventDefault()
+      if (open && active >= 0 && results[active]) pick(results[active])
+    } else if (e.key === 'Escape') {
+      setOpen(false)
     }
-    setLoading(true)
-    const timer = setTimeout(() => {
-      searchBooks(query)
-        .then((books) => setResults(books.slice(0, 6)))
-        .catch(() => setResults([]))
-        .finally(() => setLoading(false))
-    }, 300)
-    return () => clearTimeout(timer) // 다음 글자가 들어오면 이전 예약은 취소
-  }, [title, selected])
-
-  // 바깥을 클릭하면 후보 목록 닫기
-  useEffect(() => {
-    const close = (e) => boxRef.current && !boxRef.current.contains(e.target) && setOpen(false)
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [])
+  }
 
   // 책을 고른 상태: 표지와 제목을 보여 주고, X 로 취소
   if (selected) {
@@ -51,8 +51,10 @@ export default function BookSearchInput({ selected, onSelect, title, onTitleChan
     )
   }
 
+  const showHint = open && !loading && title.trim().length >= 2 && results.length === 0
+
   return (
-    <div className="book-search" ref={boxRef}>
+    <div className="book-search">
       <div className="book-search-input">
         <Search size={15} />
         <input
@@ -60,37 +62,21 @@ export default function BookSearchInput({ selected, onSelect, title, onTitleChan
           onChange={(e) => {
             onTitleChange(e.target.value)
             setOpen(true)
+            setActive(-1)
           }}
           onFocus={() => setOpen(true)}
-          placeholder="책 이름으로 검색"
+          onBlur={() => setOpen(false)}
+          onKeyDown={handleKeyDown}
+          placeholder={placeholder}
+          autoComplete="off"
         />
         {loading && <Loader2 size={15} className="spin" />}
       </div>
 
       {open && results.length > 0 && (
-        <ul className="book-options">
-          {results.map((book) => (
-            <li key={book.isbn}>
-              <button
-                type="button"
-                onClick={() => {
-                  onSelect(book)
-                  setOpen(false)
-                }}
-              >
-                {book.thumbnailUrl ? <img src={book.thumbnailUrl} alt="" /> : <div className="picked-blank" />}
-                <div>
-                  <b>{book.title}</b>
-                  <span>{[book.author, book.publisher].filter(Boolean).join(' · ')}</span>
-                </div>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <BookOptions results={results} active={active} onPick={pick} onHover={setActive} />
       )}
-      {open && !loading && title.trim().length >= 2 && results.length === 0 && (
-        <p className="book-options-hint">검색 결과가 없어요. 이대로 적어도 저장할 수 있어요.</p>
-      )}
+      {showHint && <p className="book-options-hint">검색 결과가 없어요. 이대로 적어도 추가할 수 있어요.</p>}
     </div>
   )
 }

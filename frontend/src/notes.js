@@ -13,15 +13,29 @@ export function bookKeyOf(note) {
 }
 
 // 책별 상세 페이지 주소
-export function bookNotesPath(note) {
-  return note.isbn
-    ? `/notes/book?isbn=${encodeURIComponent(note.isbn)}`
-    : `/notes/book?title=${encodeURIComponent(note.bookTitle)}`
+// (노트, 책장 항목, 책 묶음 어느 것을 넘겨도 된다: isbn 과 bookTitle 또는 title 만 있으면 됨)
+export function bookNotesPath(item) {
+  return item.isbn
+    ? `/notes/book?isbn=${encodeURIComponent(item.isbn)}`
+    : `/notes/book?title=${encodeURIComponent(item.bookTitle ?? item.title)}`
 }
 
-// 노트 목록을 책별로 묶는다 → [{ key, title, isbn, author, thumbnailUrl, notes, lastRead }]
-export function groupByBook(notes) {
+// 노트 목록 + 책장을 책별로 묶는다 → [{ key, title, isbn, author, thumbnailUrl, notes, lastRead, shelfId }]
+// 책장에만 있고 기록이 없는 책은 notes 가 빈 배열
+export function groupByBook(notes, shelf = []) {
   const map = new Map()
+  shelf.forEach((s) => {
+    map.set(bookKeyOf(s), {
+      key: bookKeyOf(s),
+      title: s.bookTitle,
+      isbn: s.isbn,
+      author: s.author,
+      thumbnailUrl: s.thumbnailUrl,
+      notes: [],
+      lastRead: s.createdAt.slice(0, 10), // 책장에 꽂은 날
+      shelfId: s.id,
+    })
+  })
   notes.forEach((n) => {
     const key = bookKeyOf(n)
     if (!map.has(key)) {
@@ -36,8 +50,11 @@ export function groupByBook(notes) {
       })
     }
     const group = map.get(key)
+    if (group.notes.length === 0 && group.shelfId) group.lastRead = n.readDate // 기록이 생기면 기록 날짜 기준
     group.notes.push(n)
     if (n.readDate > group.lastRead) group.lastRead = n.readDate
+    // 책장 항목에 표지가 없으면 노트 쪽 정보로 채우기
+    if (!group.thumbnailUrl && n.thumbnailUrl) group.thumbnailUrl = n.thumbnailUrl
   })
   // 최근에 읽은 책이 앞으로
   return [...map.values()].sort((a, b) => b.lastRead.localeCompare(a.lastRead))

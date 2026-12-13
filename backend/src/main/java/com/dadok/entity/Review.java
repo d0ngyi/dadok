@@ -53,4 +53,13 @@ public class Review {
         this.spoiler = spoiler;
         this.createdAt = LocalDateTime.now();
     }
+
+    // 리뷰 수정 (책과 작성자는 바꿀 수 없다)
+    public void update(String oneLineReview, int rating, String content, boolean spoiler) {
+        this.oneLineReview = oneLineReview;
+        this.rating = rating;
+        this.content = content;
+        this.spoiler = spoiler;
+        this.updatedAt = LocalDateTime.now();
+    }
 }

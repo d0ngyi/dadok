@@ -43,6 +43,10 @@ public class ReadingNote {
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean finished;
 
+    // 공개 기록인지 (true 면 둘러보기 피드와 책 상세 화면에 보인다). 기존 행은 비공개
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean publicNote;
+
     // 기록
     @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
@@ -50,14 +54,32 @@ public class ReadingNote {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
-    public ReadingNote(User user, Book book, String bookTitle, LocalDate readDate, Integer page, boolean finished, String content) {
+    public ReadingNote(User user, Book book, String bookTitle, LocalDate readDate, Integer page, boolean finished, boolean publicNote, String content) {
         this.user = user;
         this.book = book;
         this.bookTitle = bookTitle;
         this.readDate = readDate;
         this.page = page;
         this.finished = finished;
+        this.publicNote = publicNote;
         this.content = content;
         this.createdAt = LocalDateTime.now();
+    }
+
+    // 공개 / 비공개 바꾸기
+    public void changeVisibility(boolean publicNote) {
+        this.publicNote = publicNote;
+    }
+
+    // 기록 수정 (책은 그대로, 날짜·페이지·내용만)
+    public void update(LocalDate readDate, Integer page, String content) {
+        this.readDate = readDate;
+        this.page = page;
+        this.content = content;
+    }
+
+    // 완독 취소 시 "완독 기록" 표시도 같이 내린다
+    public void unmarkFinished() {
+        this.finished = false;
     }
 }

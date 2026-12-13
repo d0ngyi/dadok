@@ -38,6 +38,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         String nickname = extractNickname(attributes);
 
         // 3. 처음 온 사람이면 회원가입, 이미 있으면 닉네임만 최신으로
+        //    (단, 사용자가 우리 서비스에서 닉네임을 직접 정했으면 카카오 닉네임으로 덮어쓰지 않는다 → User.updateNickname)
         User user = userRepository.findByKakaoId(kakaoId)
                 .map(found -> {
                     found.updateNickname(nickname);

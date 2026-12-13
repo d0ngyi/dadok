@@ -16,6 +16,7 @@ public record ReadingNoteResponseDTO(
         LocalDate readDate,
         Integer page,
         boolean finished,
+        boolean publicNote,
         String content,
         LocalDateTime createdAt
 ) {
@@ -30,6 +31,7 @@ public record ReadingNoteResponseDTO(
                 note.getReadDate(),
                 note.getPage(),
                 note.isFinished(),
+                note.isPublicNote(),
                 note.getContent(),
                 note.getCreatedAt()
         );

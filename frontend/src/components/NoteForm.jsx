@@ -1,18 +1,19 @@
 import { useState } from 'react'
-import { CircleCheck } from 'lucide-react'
+import { CircleCheck, Globe, Lock } from 'lucide-react'
 import BookSearchInput from './BookSearchInput.jsx'
 import { createNote } from '../api.js'
 import { today } from '../notes.js'
 
 // 독서노트 쓰기 폼
 // fixedBook 이 있으면 (책별 상세 화면) 책은 고정하고 검색창을 숨긴다.
-export default function NoteForm({ fixedBook, initialBook, onCreated, onUnauthorized }) {
+export default function NoteForm({ fixedBook, onCreated, onUnauthorized }) {
   // 책 상세 화면에서 넘어왔다면 그 책이 미리 골라져 있다
-  const [picked, setPicked] = useState(initialBook ?? null) // 검색으로 고른 책
+  const [picked, setPicked] = useState(null) // 검색으로 고른 책
   const [title, setTitle] = useState('')
   const [readDate, setReadDate] = useState(today())
   const [page, setPage] = useState('')
   const [finished, setFinished] = useState(false) // '완독' 버튼
+  const [publicNote, setPublicNote] = useState(false) // 공개 여부 (기본은 나만 보기)
   const [content, setContent] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -44,6 +45,7 @@ export default function NoteForm({ fixedBook, initialBook, onCreated, onUnauthor
         readDate,
         page: page === '' ? null : Number(page),
         finished,
+        publicNote,
         content: content.trim(),
       })
       onCreated(saved)
@@ -112,9 +114,20 @@ export default function NoteForm({ fixedBook, initialBook, onCreated, onUnauthor
         />
       </label>
       {error && <p className="error">{error}</p>}
-      <button className="btn btn-primary" disabled={saving}>
-        {saving ? '저장하는 중…' : '기록 남기기'}
-      </button>
+      <div className="form-bottom">
+        <button
+          type="button"
+          className={`visibility ${publicNote ? 'on' : ''}`}
+          onClick={() => setPublicNote((v) => !v)}
+          aria-pressed={publicNote}
+        >
+          {publicNote ? <Globe size={14} /> : <Lock size={14} />}
+          {publicNote ? '공개' : '나만 보기'}
+        </button>
+        <button className="btn btn-primary" disabled={saving}>
+          {saving ? '저장하는 중…' : '기록 남기기'}
+        </button>
+      </div>
     </form>
   )
 }

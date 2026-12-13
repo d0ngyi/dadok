@@ -10,6 +10,7 @@ public record ReadingNoteCreateRequestDTO(
         LocalDate readDate,
         Integer page,
         boolean finished,   // "완독" 을 눌렀으면 true
+        boolean publicNote, // "공개" 를 눌렀으면 true
         String content
 ) {
 }

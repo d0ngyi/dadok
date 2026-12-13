@@ -14,7 +14,8 @@ public record ReviewResponseDTO(
         double rating,
         String content,
         boolean spoiler,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        BookResponseDTO book      // 책 정보 (표지 등, 메인 화면 슬라이드에서 사용)
 ) {
     public static ReviewResponseDTO from(Review review) {
         return new ReviewResponseDTO(
@@ -27,7 +28,8 @@ public record ReviewResponseDTO(
                 review.getRating() / 2.0,
                 review.getContent(),
                 review.isSpoiler(),
-                review.getCreatedAt()
+                review.getCreatedAt(),
+                BookResponseDTO.from(review.getBook())
         );
     }
 }

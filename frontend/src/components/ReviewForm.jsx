@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import StarRating from './StarRating.jsx'
-import { createReview } from '../api.js'
+import { createReview, updateReview } from '../api.js'
+import { toast } from '../toast.js'
 
-export default function ReviewForm({ book, onCreated, onUnauthorized }) {
-  const [rating, setRating] = useState(0)
-  const [oneLineReview, setOneLineReview] = useState('')
-  const [content, setContent] = useState('')
-  const [spoiler, setSpoiler] = useState(false)
+// 리뷰 쓰기 폼. editing(기존 리뷰)을 넘기면 수정 폼이 된다
+export default function ReviewForm({ book, editing, onCreated, onCancel, onUnauthorized }) {
+  const [rating, setRating] = useState(editing ? Math.round(editing.rating * 2) : 0)
+  const [oneLineReview, setOneLineReview] = useState(editing?.oneLineReview ?? '')
+  const [content, setContent] = useState(editing?.content ?? '')
+  const [spoiler, setSpoiler] = useState(editing?.spoiler ?? false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
@@ -18,19 +20,25 @@ export default function ReviewForm({ book, onCreated, onUnauthorized }) {
     setSubmitting(true)
     setError('')
     try {
-      const review = await createReview(book, {
+      const body = {
         oneLineReview: oneLineReview.trim(),
         rating, // 1~10 (서버 저장 방식 그대로)
         content: content.trim() || null,
         spoiler,
-      })
+      }
+      const review = editing ? await updateReview(editing.id, body) : await createReview(book, body)
+      toast(editing ? '리뷰를 수정했어요.' : '리뷰를 남겼어요.')
       onCreated(review)
-      setRating(0)
-      setOneLineReview('')
-      setContent('')
-      setSpoiler(false)
+      if (!editing) {
+        setRating(0)
+        setOneLineReview('')
+        setContent('')
+        setSpoiler(false)
+      }
     } catch (err) {
       if (err.status === 401) onUnauthorized()
+      // 400(입력 오류), 409(이미 리뷰 있음)는 서버가 보낸 메시지를 그대로 보여준다
+      else if (err.status === 400 || err.status === 409) setError(err.message)
       else setError('리뷰를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.')
     } finally {
       setSubmitting(false)
@@ -39,7 +47,7 @@ export default function ReviewForm({ book, onCreated, onUnauthorized }) {
 
   return (
     <form className="review-form card" onSubmit={handleSubmit}>
-      <h3>이 책, 어떠셨나요?</h3>
+      <h3>{editing ? '리뷰 수정' : '이 책, 어떠셨나요?'}</h3>
 
       <label className="field">
         <span>별점</span>
@@ -73,9 +81,14 @@ export default function ReviewForm({ book, onCreated, onUnauthorized }) {
 
       {error && <p className="error">{error}</p>}
 
-      <button className="btn btn-primary" disabled={submitting}>
-        {submitting ? '저장하는 중…' : '리뷰 등록'}
-      </button>
+      <div className="form-actions">
+        {editing && (
+          <button type="button" className="btn btn-ghost" onClick={onCancel}>취소</button>
+        )}
+        <button className="btn btn-primary" disabled={submitting}>
+          {submitting ? '저장하는 중…' : editing ? '수정 완료' : '리뷰 등록'}
+        </button>
+      </div>
     </form>
   )
 }
