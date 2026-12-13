@@ -1,0 +1,63 @@
+package com.dadok.entity;
+
+import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+// 개인 독서노트 한 장
+@Entity
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class ReadingNote {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    // 누구의 노트인지 (회원 한 명이 노트 여러 장)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
+
+    // 검색으로 고른 책이면 Book 과 연결된다. 직접 적은 책이면 null
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "book_id")
+    private Book book;
+
+    // 책 이름 (검색에 없는 책도 적을 수 있게 문자열로도 저장)
+    @Column(nullable = false)
+    private String bookTitle;
+
+    // 읽은 날짜
+    @Column(nullable = false)
+    private LocalDate readDate;
+
+    // 읽은 페이지 (예: 120쪽까지 읽음). 안 적어도 된다.
+    private Integer page;
+
+    // 이 기록으로 책을 다 읽었는지 (기존 행은 false 로 채워지도록 default 지정)
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean finished;
+
+    // 기록
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String content;
+
+    @Column(nullable = false)
+    private LocalDateTime createdAt;
+
+    public ReadingNote(User user, Book book, String bookTitle, LocalDate readDate, Integer page, boolean finished, String content) {
+        this.user = user;
+        this.book = book;
+        this.bookTitle = bookTitle;
+        this.readDate = readDate;
+        this.page = page;
+        this.finished = finished;
+        this.content = content;
+        this.createdAt = LocalDateTime.now();
+    }
+}

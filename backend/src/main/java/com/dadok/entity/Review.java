@@ -5,7 +5,6 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -21,8 +20,10 @@ public class Review {
     @JoinColumn(name = "book_id", nullable = false)
     private Book book;
 
-    @Column(nullable = false)
-    private String writer;
+    // 리뷰를 쓴 회원. Book과 같은 방식으로 DB에는 user_id(회원 번호)만 저장된다.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
 
     @Column(nullable = false)
     private String oneLineReview;
@@ -43,9 +44,9 @@ public class Review {
     private LocalDateTime updatedAt;
 
 
-    public Review( Book book, String writer, String oneLineReview, int rating, String content, boolean spoiler) {
+    public Review(Book book, User user, String oneLineReview, int rating, String content, boolean spoiler) {
         this.book = book;
-        this.writer = writer;
+        this.user = user;
         this.oneLineReview = oneLineReview;
         this.rating = rating;
         this.content = content;
