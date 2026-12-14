@@ -1,6 +1,7 @@
 // 공유 카드 이미지 만들기 (외부 라이브러리 없이 canvas 로 직접 그린다)
 // 인스타그램 피드 비율 4:5 (1080 x 1350)
 import { proxiedImage } from './api.js'
+import { largeCoverUrl } from './cover.js'
 
 const W = 1080
 const H = 1350
@@ -116,7 +117,13 @@ export async function createShareCard(data) {
   const coverH = 436
   const coverX = (W - coverW) / 2
   const coverY = 210
-  const img = data.thumbnailUrl ? await loadImage(proxiedImage(data.thumbnailUrl)) : null
+  // 큰 원본 표지를 먼저, 안 되면 작은 표지로
+  let img = null
+  if (data.thumbnailUrl) {
+    const large = largeCoverUrl(data.thumbnailUrl)
+    img = await loadImage(proxiedImage(large))
+    if (!img && large !== data.thumbnailUrl) img = await loadImage(proxiedImage(data.thumbnailUrl))
+  }
   ctx.save()
   ctx.shadowColor = 'rgba(0,0,0,0.18)'
   ctx.shadowBlur = 40

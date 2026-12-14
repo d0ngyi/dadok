@@ -33,10 +33,10 @@ public class ImageProxyController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 주소 형식이 올바르지 않아요.");
         }
 
-        // 아무 주소나 받아 주면 우리 서버가 악용될 수 있으므로(SSRF) 카카오 이미지 서버만 허용
+        // 아무 주소나 받아 주면 우리 서버가 악용될 수 있으므로(SSRF) 카카오·다음 이미지 서버만 허용
         String host = uri.getHost();
         boolean allowed = ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme()))
-                && host != null && host.endsWith(".kakaocdn.net");
+                && host != null && (host.endsWith(".kakaocdn.net") || host.endsWith(".daumcdn.net")); // 원본 표지는 daumcdn
         if (!allowed) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "허용되지 않은 이미지 주소예요.");
         }
