@@ -365,3 +365,11 @@ kbd {
 @media (min-width: 1440px) {
   .container { width: min(1240px, 100% - 64px); }
 }
+
+/* ----- 테마 전환 효과 (theme.js) -----
+   새 화면이 원 모양으로 퍼지는 동안 브라우저 기본 '서서히 바뀌기'는 끈다 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
