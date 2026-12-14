@@ -61,4 +61,10 @@ public interface ReadingNoteRepository extends JpaRepository<ReadingNote, Long> 
     @Modifying
     @Query("delete from ReadingNote n where n.user.id = :userId")
     void deleteAllByUserId(@Param("userId") Long userId);
+
+    // 체험(예시) 독자의 공개 기록을 오래된 것부터: 진짜 사용자가 기록을 올릴 때마다 하나씩 숨긴다 (DemoRetirement)
+    @Query("select n from ReadingNote n where n.publicNote = true and n.hidden = false"
+            + " and ((n.user.kakaoId is not null and n.user.kakaoId < 0) or n.user.email = :demoEmail)"
+            + " order by n.createdAt asc, n.id asc")
+    List<ReadingNote> findDemoQueue(@Param("demoEmail") String demoEmail, Pageable pageable);
 }

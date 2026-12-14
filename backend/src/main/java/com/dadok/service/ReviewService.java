@@ -1,5 +1,7 @@
 package com.dadok.service;
 
+import com.dadok.seed.DemoRetirement;
+
 import com.dadok.dto.BookReviewsResponseDTO;
 import com.dadok.dto.ReviewCreateRequestDTO;
 import com.dadok.dto.ReviewResponseDTO;
@@ -25,6 +27,7 @@ public class ReviewService {
     private final ReviewRepository reviewRepository;
     private final UserRepository userRepository;
     private final BookService bookService;
+    private final DemoRetirement demoRetirement;
 
     // userId: 지금 로그인한 회원의 번호 (Controller가 로그인 정보에서 꺼내서 넘겨줌)
     @Transactional
@@ -46,7 +49,9 @@ public class ReviewService {
 
         Review review = new Review(book, user, dto.oneLineReview().trim(), dto.rating(), blankToNull(dto.content()), dto.spoiler());
 
-        return reviewRepository.save(review);
+        Review saved = reviewRepository.save(review);
+        demoRetirement.onReview(user); // 진짜 리뷰가 하나 늘면 예시 리뷰 하나를 숨긴다
+        return saved;
     }
 
     // 리뷰 수정 (내 리뷰만)

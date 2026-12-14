@@ -61,7 +61,19 @@ public class AccountService {
         if (user.getPassword() != null && (password == null || !passwordEncoder.matches(password, user.getPassword()))) {
             throw new IllegalArgumentException("비밀번호가 맞지 않아요.");
         }
+        deleteAllData(user);
+    }
 
+    /**
+     * 회원과 그 회원의 모든 데이터를 지운다. (탈퇴, 그리고 체험 데이터를 새로 넣을 때 예시 독자 지우기에 쓴다)
+     */
+    @Transactional
+    public void deleteAllData(Long userId) {
+        deleteAllData(find(userId));
+    }
+
+    private void deleteAllData(User user) {
+        Long userId = user.getId();
         List<Long> noteIds = readingNoteRepository.findIdsByUserId(userId);
         List<Long> reviewIds = reviewRepository.findIdsByUserId(userId);
 

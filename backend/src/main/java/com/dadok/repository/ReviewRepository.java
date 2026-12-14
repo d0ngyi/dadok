@@ -32,4 +32,10 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     @Modifying
     @Query("delete from Review r where r.user.id = :userId")
     void deleteAllByUserId(@Param("userId") Long userId);
+
+    // 체험(예시) 독자의 리뷰를 오래된 것부터 (DemoRetirement)
+    @Query("select r from Review r where r.hidden = false"
+            + " and ((r.user.kakaoId is not null and r.user.kakaoId < 0) or r.user.email = :demoEmail)"
+            + " order by r.createdAt asc, r.id asc")
+    List<Review> findDemoQueue(@Param("demoEmail") String demoEmail, org.springframework.data.domain.Pageable pageable);
 }

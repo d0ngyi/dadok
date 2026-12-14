@@ -1,5 +1,7 @@
 package com.dadok.service;
 
+import com.dadok.seed.DemoRetirement;
+
 import com.dadok.community.NoteCommentRepository;
 import com.dadok.dto.ReadingNoteCreateRequestDTO;
 import com.dadok.dto.ReadingNoteUpdateRequestDTO;
@@ -29,6 +31,7 @@ public class ReadingNoteService {
     private final ShelfBookService shelfBookService;
     private final NoteLikeRepository noteLikeRepository;
     private final NoteCommentRepository commentRepository;
+    private final DemoRetirement demoRetirement;
 
     @Transactional
     public ReadingNote createNote(Long userId, ReadingNoteCreateRequestDTO dto) {
@@ -62,6 +65,9 @@ public class ReadingNoteService {
                 dto.content().trim()
         );
         ReadingNote saved = readingNoteRepository.save(note);
+        if (saved.isPublicNote()) {
+            demoRetirement.onPublicNote(user); // 진짜 공개 기록이 하나 늘면 예시 기록 하나를 숨긴다
+        }
 
         // 기록을 쓴 책은 내 책장에 '읽는 중'으로 (읽고 싶은 책이었으면 읽는 중으로 바뀐다)
         // "완독"으로 쓴 기록이면 그 책을 완독으로 (읽은 날짜 = 완독한 날)
@@ -94,7 +100,11 @@ public class ReadingNoteService {
         ReadingNote note = readingNoteRepository.findById(noteId)
                 .filter(n -> n.getUser().getId().equals(userId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        boolean becamePublic = publicNote && !note.isPublicNote();
         note.changeVisibility(publicNote); // 변경 감지로 자동 UPDATE
+        if (becamePublic) {
+            demoRetirement.onPublicNote(note.getUser());
+        }
         return note;
     }
 
