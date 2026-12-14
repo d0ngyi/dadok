@@ -65,7 +65,8 @@ public class DemoDataSeeder {
 
     // 체험 데이터 모양이 바뀌면 숫자를 올린다. DB 에 남은 버전이 더 낮으면 예시 데이터를 지우고 새로 넣는다.
     // 2: 책 48권, 독자 기록은 책이 겹치지 않게
-    private static final int SEED_VERSION = 2;
+    // 3: 모은 문장을 실제 그 책에 연결
+    private static final int SEED_VERSION = 3;
 
     // 다른 독자들 (카카오 id -1 ~ -12, 진짜 카카오 회원과 겹치지 않게 음수)
     private static final String[] NICKNAMES = {
@@ -158,15 +159,16 @@ public class DemoDataSeeder {
             "출퇴근길에 조금씩 읽고 있는데 저도 비슷한 생각이 들었어요."
     };
 
-    private static final String[] QUOTES = {
-            "우리는 모두 각자의 속도로 자란다.",
-            "새는 알에서 나오려고 투쟁한다. 알은 세계이다.",
-            "가장 중요한 것은 눈에 보이지 않아.",
-            "오늘 하루를 잘 보내는 것, 그게 인생을 잘 사는 방법이다.",
-            "습관은 자기 계발의 복리다.",
-            "당신이 후회하는 모든 일이 당신을 여기까지 데려왔다.",
-            "기억한다는 것은 다시 살아낸다는 것이다.",
-            "아무것도 하지 않으면 아무 일도 일어나지 않는다."
+    // 모은 문장: 실제 그 책의 문장만 (책 제목, 문장). 쪽수는 판본마다 달라서 비워 둔다.
+    private static final String[][] QUOTES = {
+            {"데미안", "새는 알에서 나오려고 투쟁한다. 알은 세계이다."},
+            {"어린 왕자", "가장 중요한 것은 눈에 보이지 않아."},
+            {"아주 작은 습관의 힘", "습관은 자기 계발의 복리다."},
+            {"1984", "전쟁은 평화, 자유는 예속, 무지는 힘."},
+            {"이방인", "오늘 엄마가 죽었다. 아니 어쩌면 어제."},
+            {"위대한 개츠비", "그리하여 우리는 물결을 거스르는 배처럼, 쉴 새 없이 과거로 떠밀려 가면서도 앞으로 나아가는 것이다."},
+            {"연금술사", "무언가를 간절히 원할 때 온 우주는 네 소망이 실현되도록 도와준다."},
+            {"모모", "시간은 삶이며, 삶은 우리 마음속에 있는 것이다."}
     };
 
     @Order(100)
@@ -254,12 +256,10 @@ public class DemoDataSeeder {
             shelfBookRepository.save(new ShelfBook(demo, book, book.getTitle(), ShelfStatus.WISH));
         }
 
-        // 모은 문장 8개 (읽은 책들에서)
-        List<Book> read = new ArrayList<>(finished);
-        read.addAll(reading);
-        for (int i = 0; i < QUOTES.length; i++) {
-            Book book = read.get(i % read.size());
-            quoteRepository.save(new Quote(demo, book, book.getTitle(), QUOTES[i], 20 + random.nextInt(250)));
+        // 모은 문장 8개: 문장마다 실제 그 책으로 연결한다 (책이 없으면 건너뜀)
+        for (String[] q : QUOTES) {
+            books.stream().filter(b -> b.getTitle().replace(" ", "").contains(q[0].replace(" ", ""))).findFirst()
+                    .ifPresent(book -> quoteRepository.save(new Quote(demo, book, book.getTitle(), q[1], null)));
         }
 
         readingGoalRepository.save(new ReadingGoal(demo, today.getYear(), 12));
