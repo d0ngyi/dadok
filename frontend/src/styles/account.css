@@ -1,0 +1,94 @@
+/* 로그인·회원가입, 닉네임, 설정, 신고 */
+
+/* ----- 닉네임 설정 ----- */
+a.greeting:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.nickname-page { display: grid; place-items: center; padding: 40px 0; }
+.nickname-card { width: min(440px, 100%); padding: 36px 32px; display: flex; flex-direction: column; gap: 12px; text-align: center; }
+.nickname-card h1 { font-size: 1.5rem; font-weight: 800; }
+.nickname-card > p { margin: 0 0 8px; }
+.nickname-card .field { text-align: left; }
+.logo-mark.big { width: 48px; height: 48px; border-radius: 14px; margin: 0 auto 4px; }
+.nickname-input {
+  display: flex; align-items: center; gap: 8px; padding-right: 14px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text-faint);
+}
+.nickname-input:focus-within { background: var(--card); border-color: var(--text); }
+.nickname-input input { flex: 1; min-width: 0; border: none !important; background: none !important; outline: none; font-size: 1.05rem !important; font-weight: 600; }
+.nickname-input.ok { border-color: var(--accent); color: var(--accent); }
+.nickname-input.bad { border-color: var(--error); color: var(--error); }
+.nickname-help { margin: -4px 0 8px; text-align: left; font-size: 0.82rem; color: var(--text-sub); }
+.nickname-help.bad { color: var(--error); }
+.nickname-card .btn { height: 46px; }
+
+
+/* ----- 로그인 / 회원가입 ----- */
+.auth-page { display: grid; place-items: center; padding: 32px 0 48px; }
+.auth-card { width: min(420px, 100%); padding: 36px 32px 32px; display: flex; flex-direction: column; align-items: stretch; text-align: center; }
+.auth-logo { align-self: center; margin-bottom: 14px; }
+.auth-card h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+.auth-card > p { margin: 6px 0 20px; }
+.auth-seg { align-self: center; margin-bottom: 22px; }
+.auth-form { display: flex; flex-direction: column; gap: 14px; text-align: left; }
+.auth-form .field input { width: 100%; box-sizing: border-box; }
+.field-help { font-size: 0.78rem; color: var(--text-faint); }
+.field-help.ok { color: var(--accent); }
+.field-help.bad { color: var(--error); }
+.password-input { position: relative; }
+.password-input input { padding-right: 44px; }
+.password-input button {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: grid; place-items: center;
+  width: 32px; height: 32px; border: none; border-radius: 8px; background: none; color: var(--text-faint); cursor: pointer;
+}
+.password-input button:hover { color: var(--text); background: var(--surface); }
+.auth-submit { height: 48px; justify-content: center; font-size: 0.95rem; margin-top: 4px; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0 14px; color: var(--text-faint); font-size: 0.8rem; }
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.start-reading {
+  margin-top: 6px; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--card); font: inherit; font-size: 0.76rem; font-weight: 600;
+  color: var(--text-sub); cursor: pointer;
+}
+.start-reading:hover { border-color: var(--text); color: var(--text); }
+
+/* ----- 설정 ----- */
+.settings-page { max-width: 560px; margin: 16px auto 0; display: flex; flex-direction: column; gap: 14px; }
+.settings-page h1 { font-size: 1.8rem; font-weight: 800; margin-bottom: 6px; }
+.settings-card { padding: 22px 24px; box-shadow: none; }
+.settings-card h2 { display: flex; align-items: center; gap: 8px; font-size: 1rem; font-weight: 700; margin-bottom: 14px; }
+.settings-rows { margin: 0; display: flex; flex-direction: column; }
+.settings-rows > * { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); color: inherit; text-decoration: none; }
+.settings-rows > *:first-child { border-top: none; padding-top: 0; }
+.settings-rows dt { color: var(--text-sub); font-size: 0.9rem; }
+.settings-rows dd { margin: 0; display: flex; align-items: center; gap: 4px; font-weight: 600; font-size: 0.92rem; }
+.settings-link:hover dd { text-decoration: underline; text-underline-offset: 3px; }
+.settings-form { display: flex; flex-direction: column; gap: 12px; }
+.settings-form > input, .settings-form .field input {
+  width: 100%; box-sizing: border-box; height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; font: inherit; background: var(--surface); color: var(--text);
+}
+.settings-form .btn { align-self: flex-start; }
+.settings-action { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; border: none; background: none; font: inherit; font-weight: 600; cursor: pointer; color: var(--text); }
+.danger-zone { border-color: var(--danger-border); }
+.danger-zone h2 { color: var(--error); }
+.danger-btn { color: var(--error); border-color: var(--danger-border); }
+.danger-solid { background: var(--error); color: var(--on-accent-danger); border: none; }
+.danger-solid:disabled { opacity: 0.4; }
+/* 헤더 닉네임 → 설정 (좁은 화면에서도 아이콘으로 남긴다) */
+.greeting { display: inline-flex !important; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px; }
+.greeting:hover { background: var(--surface); }
+.greeting-icon { display: none; }
+@media (max-width: 640px) { .greeting-icon { display: block; } }
+
+/* ----- 신고 ----- */
+.report { position: relative; display: inline-flex; }
+.report-btn { color: var(--text-faint); width: 26px; height: 26px; }
+.report-menu {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; width: 170px; padding: 6px;
+  background: var(--elevated); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-pop);
+}
+.report-menu p { margin: 4px 8px 6px; font-size: 0.75rem; font-weight: 700; color: var(--text-faint); }
+.report-menu button {
+  display: block; width: 100%; padding: 8px; border: none; border-radius: 8px; background: none;
+  font: inherit; font-size: 0.86rem; text-align: left; cursor: pointer; color: var(--text);
+}
+.report-menu button:hover { background: var(--surface); color: var(--error); }
+.pn-actions { display: inline-flex; align-items: center; gap: 4px; flex: none; }

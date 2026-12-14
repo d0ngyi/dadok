@@ -39,12 +39,13 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/reviews/**").authenticated() // 리뷰 작성: 로그인 필요
                         .requestMatchers(HttpMethod.PUT, "/api/reviews/**").authenticated()  // 리뷰 수정: 로그인 필요
                         .requestMatchers(HttpMethod.DELETE, "/api/reviews/**").authenticated() // 리뷰 삭제: 로그인 필요
-                        .requestMatchers("/api/users/me", "/api/users/me/**").authenticated()                     // 내 정보: 로그인 필요
+                        .requestMatchers("/api/users/me", "/api/users/me/**").authenticated()                     // 내 정보·비밀번호·탈퇴: 로그인 필요
                         .requestMatchers("/api/notes/**").authenticated()                     // 독서노트: 로그인 필요
                         .requestMatchers("/api/stats/**", "/api/stats").authenticated()       // 통계·목표: 로그인 필요
                         .requestMatchers("/api/wishlist/**", "/api/wishlist").authenticated() // 읽고 싶은 책: 로그인 필요
                         .requestMatchers("/api/shelf/**", "/api/shelf").authenticated()       // 내 책장: 로그인 필요
                         .requestMatchers("/api/quotes/**", "/api/quotes").authenticated()     // 문장 수집: 로그인 필요
+                        .requestMatchers("/api/reports/**", "/api/reports").authenticated()   // 신고: 로그인 필요
                         .anyRequest().permitAll()                                             // 나머지(검색 등): 누구나
                 )
 

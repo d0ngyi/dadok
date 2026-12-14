@@ -4,8 +4,15 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/book.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Pretendard: 요즘 국내 서비스에서 많이 쓰는 오픈소스 한글 글꼴 -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0c0c0e" media="(prefers-color-scheme: dark)" />
+    <!-- 화면이 그려지기 전에 테마를 정해서, 다크 모드에서 흰 화면이 번쩍이지 않게 한다 -->
+    <script>
+      try {
+        var t = localStorage.getItem('dadok-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        document.documentElement.dataset.theme = t
+      } catch (e) {}
+    </script>
     <title>다독다독 · 책을 읽고 나누는 곳</title>
   </head>
   <body>

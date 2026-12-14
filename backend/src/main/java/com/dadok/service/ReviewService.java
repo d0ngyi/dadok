@@ -89,7 +89,7 @@ public class ReviewService {
 
     // 한 책의 리뷰 목록과 평균 별점
     public BookReviewsResponseDTO getBookReviews(String isbn) {
-        List<Review> reviews = reviewRepository.findAllByBookIsbnOrderByCreatedAtDesc(isbn);
+        List<Review> reviews = reviewRepository.findAllByBookIsbnAndHiddenFalseOrderByCreatedAtDesc(isbn);
 
         // DB 에는 1~10 으로 저장되어 있으니 평균을 내고 2로 나눠 5점 만점으로
         double average = reviews.stream()
@@ -108,7 +108,7 @@ public class ReviewService {
 
     // 최근 리뷰 30개 (스포일러 리뷰는 내용 대신 한 줄 평만 보이니 그대로 보내도 된다)
     public List<ReviewResponseDTO> getRecentReviews() {
-        return reviewRepository.findTop30ByOrderByCreatedAtDesc().stream()
+        return reviewRepository.findTop30ByHiddenFalseOrderByCreatedAtDesc().stream()
                 .map(ReviewResponseDTO::from)
                 .toList();
     }

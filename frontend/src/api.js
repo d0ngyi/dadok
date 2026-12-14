@@ -80,6 +80,16 @@ export function createReview(book, review) {
   })
 }
 
+// POST /api/auth/signup : 이메일로 회원가입 → 바로 로그인된 상태로 { id, nickname, nicknameSet } 를 돌려준다
+export function signup(email, password, nickname) {
+  return request('/api/auth/signup', { method: 'POST', body: JSON.stringify({ email, password, nickname }) })
+}
+
+// POST /api/auth/login : 이메일 로그인 (틀리면 401, 여러 번 틀리면 429)
+export function loginWithEmail(email, password) {
+  return request('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) })
+}
+
 // POST /api/auth/logout : 로그아웃
 export function logout() {
   return request('/api/auth/logout', { method: 'POST' })
@@ -227,11 +237,18 @@ export function checkNickname(nickname) {
 
 // ===== 둘러보기 피드 =====
 
-// GET /api/feed?sort=latest|finished|popular&isbn=&page=&size= → { items, page, hasNext }
-export function fetchFeed(sort = 'latest', isbn, page = 0, size = 12) {
+// GET /api/feed?sort=latest|finished|popular|following&isbn=&writerId=&page=&size= → { items, page, hasNext }
+// following 은 로그인 필요, writerId 가 있으면 그 독자의 공개 기록만 (프로필 화면)
+export function fetchFeed(sort = 'latest', isbn, page = 0, size = 12, writerId) {
   const params = new URLSearchParams({ sort, page, size })
   if (isbn) params.set('isbn', isbn)
+  if (writerId) params.set('writerId', writerId)
   return request(`/api/feed?${params}`)
+}
+
+// GET /api/feed/{noteId} → 공개 기록 하나 (공유 링크 /n/:id)
+export function fetchPublicNote(noteId) {
+  return request(`/api/feed/${noteId}`)
 }
 
 // GET /api/feed/highlights → { todayNote, trendingBooks, recentFinishers }
@@ -245,6 +262,45 @@ export function likeNote(noteId) {
 }
 export function unlikeNote(noteId) {
   return request(`/api/feed/${noteId}/like`, { method: 'DELETE' })
+}
+
+// ===== 커뮤니티: 댓글 · 프로필 · 팔로우 · 알림 =====
+
+// GET /api/feed/{noteId}/comments → [{ id, writerId, writerNickname, content, createdAt, deletable }]
+export function fetchComments(noteId) {
+  return request(`/api/feed/${noteId}/comments`)
+}
+export function addComment(noteId, content) {
+  return request(`/api/feed/${noteId}/comments`, { method: 'POST', body: JSON.stringify({ content }) })
+}
+export function deleteComment(commentId) {
+  return request(`/api/feed/comments/${commentId}`, { method: 'DELETE' })
+}
+
+// GET /api/users/{id}/profile → { nickname, followerCount, reading, finished, activity, ... }
+export function fetchProfile(userId) {
+  return request(`/api/users/${userId}/profile`)
+}
+
+// GET /api/users/suggested → 함께 읽는 독자 추천 [{ id, nickname, recentNoteCount, lastBookTitle }]
+export function fetchSuggestedReaders(limit = 5) {
+  return request(`/api/users/suggested?limit=${limit}`)
+}
+
+// 팔로우 / 언팔로우 → { followerCount }
+export function follow(userId) {
+  return request(`/api/users/${userId}/follow`, { method: 'POST' })
+}
+export function unfollow(userId) {
+  return request(`/api/users/${userId}/follow`, { method: 'DELETE' })
+}
+
+// GET /api/users/me/notifications → { unreadCount, items: [{ type, actorNickname, noteId, ... }] }
+export function fetchNotifications() {
+  return request('/api/users/me/notifications')
+}
+export function markNotificationsRead() {
+  return request('/api/users/me/notifications/read', { method: 'POST' })
 }
 
 // ===== 책 한 권 / 리뷰 수정·삭제 / 노트 수정 =====
@@ -283,4 +339,21 @@ export function createQuote(quote) {
 // DELETE /api/quotes/{id}
 export function deleteQuote(id) {
   return request(`/api/quotes/${id}`, { method: 'DELETE' })
+}
+
+// ===== 내 계정 / 신고 =====
+
+// PATCH /api/users/me/password : 비밀번호 바꾸기 (이메일 회원만)
+export function changePassword(currentPassword, newPassword) {
+  return request('/api/users/me/password', { method: 'PATCH', body: JSON.stringify({ currentPassword, newPassword }) })
+}
+
+// DELETE /api/users/me : 회원 탈퇴 (모든 기록 삭제 후 로그아웃). 이메일 회원은 비밀번호 확인
+export function withdraw(password) {
+  return request('/api/users/me', { method: 'DELETE', body: JSON.stringify({ password: password || null }) })
+}
+
+// POST /api/reports : 공개 글 신고. targetType: 'NOTE' | 'REVIEW', reason: 'SPAM' | 'ABUSE' | 'SPOILER' | 'OTHER'
+export function report(targetType, targetId, reason) {
+  return request('/api/reports', { method: 'POST', body: JSON.stringify({ targetType, targetId, reason }) })
 }

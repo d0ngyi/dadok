@@ -1,21 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Compass, Flame, PartyPopper, Sparkles, X } from 'lucide-react'
-import { fetchFeed, fetchHighlights } from '../api.js'
-import PublicNoteCard, { Avatar, relativeDay } from '../components/PublicNoteCard.jsx'
-import LikeButton from '../components/LikeButton.jsx'
+import { motion } from 'motion/react'
+import { Compass, Flame, NotebookPen, PartyPopper, UsersRound, X } from 'lucide-react'
+import { fetchFeed, fetchHighlights, fetchSuggestedReaders } from '../api.js'
+import PublicNoteCard, { Avatar } from '../components/PublicNoteCard.jsx'
+import FollowButton from '../components/FollowButton.jsx'
+import { useAuth } from '../App.jsx'
 import BookCover from '../components/BookCover.jsx'
 import { SkeletonCards } from '../components/Skeleton.jsx'
 
+// 팔로잉 탭은 로그인한 사람에게만
 const TABS = [
   ['latest', '최신'],
-  ['finished', '완독'],
+  ['following', '팔로잉', true],
   ['popular', '인기'],
+  ['finished', '완독'],
 ]
 const PAGE_SIZE = 12 // 한 번에 불러오는 카드 수
 
 // /feed : 둘러보기 - 독자들이 공개한 독서노트 (로그인 없이도 볼 수 있다)
 export default function FeedPage() {
+  const { user } = useAuth()
   const [sort, setSort] = useState('latest')
   const [bookFilter, setBookFilter] = useState(null) // { isbn, title } 이 책의 기록만
   const [notes, setNotes] = useState(null)
@@ -30,6 +35,11 @@ export default function FeedPage() {
   useEffect(() => {
     fetchHighlights().then(setHighlights).catch(() => setHighlights(null))
   }, [])
+
+  // 로그아웃하면 팔로잉 탭에서 최신으로
+  useEffect(() => {
+    if (!user && sort === 'following') setSort('latest')
+  }, [user, sort])
 
   // 탭이나 책 필터가 바뀌면 처음(0페이지)부터 다시
   useEffect(() => {
@@ -83,101 +93,180 @@ export default function FeedPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  // 필터 없이 최신 탭일 때만 맨 위 하이라이트(오늘의 기록, 인기 책, 이번 주 완독)를 보여준다
-  const showHighlights = !bookFilter && sort === 'latest' && highlights
-  const today = showHighlights ? highlights.todayNote : null
-  const list = notes?.filter((n) => n.id !== today?.id) ?? []
+  const list = notes ?? []
+
+  // 최신 탭에서는 날짜별로 묶어서 보여준다 (오늘 / 어제 / 이번 주 / 그 전). 다른 탭은 한 묶음
+  const groups = sort === 'latest' ? groupByDay(list) : [['', list]]
 
   return (
     <div className="feed-page">
       <header className="feed-head">
-        <div>
-          <h1>둘러보기</h1>
-          <p className="muted">다른 독자들은 요즘 어떤 책을 읽고 있을까요?</p>
-        </div>
+        <h1>둘러보기</h1>
+        <p className="muted">다른 독자들은 요즘 어떤 책을 읽고 있을까요?</p>
       </header>
 
-      {showHighlights && (today || highlights.trendingBooks.length > 0) && (
-        <section className="feed-bento">
-          {today && <TodayHero note={today} onPick={filterBook} />}
-          {highlights.trendingBooks.length > 0 && <TrendingBooks books={highlights.trendingBooks} onPick={filterBook} />}
-        </section>
-      )}
-      {showHighlights && highlights.recentFinishers.length > 0 && <Finishers notes={highlights.recentFinishers} />}
-
-      {/* 탭은 스크롤해도 위에 붙어 있게 */}
-      <div className="feed-toolbar">
-        <div className="seg">
-          {TABS.map(([value, label]) => (
-            <button key={value} className={sort === value ? 'on' : ''} onClick={() => setSort(value)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        {bookFilter && (
-          <span className="feed-filter">
-            『{bookFilter.title}』
-            <button onClick={() => setBookFilter(null)} aria-label="필터 해제">
-              <X size={14} />
-            </button>
-          </span>
-        )}
-      </div>
-
-      {error && <p className="center error">{error}</p>}
-      {!notes && !error && <SkeletonCards count={6} masonry />}
-      {notes?.length === 0 && (
-        <div className="empty">
-          <Compass size={28} />
-          <p>{sort === 'finished' ? '아직 공개된 완독 기록이 없어요.' : '아직 공개된 독서노트가 없어요.'}</p>
-          <Link to="/notes" className="btn btn-ghost">독서노트 쓰러 가기</Link>
-        </div>
-      )}
-
-      <div className="masonry feed-grid">
-        {list.map((note) => (
-          <div key={note.id} className="masonry-item">
-            <PublicNoteCard note={note} onFilterBook={filterBook} />
+      {/* 넓은 화면: 왼쪽은 기록, 오른쪽은 따라다니는 사이드바 */}
+      <div className="feed-layout">
+        <div className="feed-main">
+          {/* 탭은 스크롤해도 위에 붙어 있게 */}
+          <div className="feed-toolbar">
+            <div className="seg seg-animated">
+              {TABS.filter(([, , needLogin]) => !needLogin || user).map(([value, label]) => (
+                <button key={value} className={sort === value ? 'on' : ''} onClick={() => setSort(value)}>
+                  {/* 검은 배경이 고른 탭으로 미끄러져 간다 */}
+                  {sort === value && <motion.span layoutId="feed-seg" className="seg-pill" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+                  <span className="seg-label">{label}</span>
+                </button>
+              ))}
+            </div>
+            {bookFilter && (
+              <span className="feed-filter">
+                『{bookFilter.title}』
+                <button onClick={() => setBookFilter(null)} aria-label="필터 해제">
+                  <X size={14} />
+                </button>
+              </span>
+            )}
           </div>
-        ))}
-      </div>
 
-      {hasNext && (
-        <div ref={sentinel} className="feed-more">
-          <button className="btn btn-ghost" onClick={loadMore} disabled={loadingMore}>
-            {loadingMore ? '불러오는 중…' : '더 보기'}
-          </button>
+          {error && <p className="center error">{error}</p>}
+          {!notes && !error && <SkeletonCards count={6} masonry />}
+          {notes?.length === 0 && sort === 'following' && (
+            <div className="empty">
+              <UsersRound size={28} />
+              <p>팔로우한 독자의 기록이 여기에 모여요.<br />마음에 드는 기록의 닉네임을 눌러 팔로우해 보세요.</p>
+              <button className="btn btn-ghost" onClick={() => setSort('latest')}>최신 기록 보기</button>
+            </div>
+          )}
+          {notes?.length === 0 && sort !== 'following' && (
+            <div className="empty">
+              <Compass size={28} />
+              <p>{sort === 'finished' ? '아직 공개된 완독 기록이 없어요.' : '아직 공개된 독서노트가 없어요.'}</p>
+              <Link to="/notes" className="btn btn-ghost">독서노트 쓰러 가기</Link>
+            </div>
+          )}
+
+          {groups.map(([label, items]) => (
+            <section key={label || 'all'} className="feed-group">
+              {label && (
+                <h2 className="feed-day">
+                  {label} <span>{items.length}</span>
+                </h2>
+              )}
+              <div className="masonry feed-grid">
+                {items.map((note, i) => (
+                  // 카드가 하나씩 차례로 떠오른다
+                  <motion.div
+                    key={note.id}
+                    className="masonry-item"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, delay: Math.min(i, 8) * 0.03 }}
+                  >
+                    <PublicNoteCard note={note} onFilterBook={filterBook} />
+                  </motion.div>
+                ))}
+              </div>
+            </section>
+          ))}
+
+          {hasNext && (
+            <div ref={sentinel} className="feed-more">
+              <button className="btn btn-ghost" onClick={loadMore} disabled={loadingMore}>
+                {loadingMore ? '불러오는 중…' : '더 보기'}
+              </button>
+            </div>
+          )}
         </div>
-      )}
+
+        <aside className="feed-side" aria-label="요즘 인기">
+          {highlights &&
+            (highlights.trendingBooks.length > 0 ? (
+              <TrendingBooks books={highlights.trendingBooks} onPick={filterBook} />
+            ) : (
+              <TrendingEmpty />
+            ))}
+          <SuggestedReaders />
+          {highlights?.recentFinishers.length > 0 && <Finishers notes={highlights.recentFinishers} />}
+          <WriteCta />
+        </aside>
+      </div>
     </div>
   )
 }
 
-// 오늘의 기록: 큰 글씨의 어두운 카드
-function TodayHero({ note, onPick }) {
-  const book = { title: note.bookTitle, author: note.author, isbn: note.isbn, thumbnailUrl: note.thumbnailUrl }
+// 읽은 날짜로 묶기: [['오늘', [...]], ['어제', [...]], ...] (빈 묶음은 뺀다)
+function groupByDay(notes) {
+  const order = ['오늘', '어제', '이번 주', '그 전']
+  const buckets = Object.fromEntries(order.map((k) => [k, []]))
+  const start = new Date().setHours(0, 0, 0, 0)
+  for (const n of notes) {
+    const days = Math.round((start - new Date(n.readDate + 'T00:00:00')) / 86400000)
+    buckets[days <= 0 ? '오늘' : days === 1 ? '어제' : days < 7 ? '이번 주' : '그 전'].push(n)
+  }
+  return order.filter((k) => buckets[k].length).map((k) => [k, buckets[k]])
+}
+
+// 사이드바 맨 아래: 나도 기록하기
+function WriteCta() {
+  const { user } = useAuth()
   return (
-    <article className="today-hero">
-      <span className="eyebrow"><Sparkles size={14} /> 오늘의 기록</span>
-      <p className="today-text">{note.content}</p>
-      <footer>
-        <button type="button" className="today-book" onClick={() => onPick(book)} title="이 책의 기록만 보기">
-          <BookCover book={book} />
-          <span>
-            <b>{note.bookTitle}</b>
-            <small>{note.writerNickname} · {relativeDay(note.readDate)}</small>
-          </span>
-        </button>
-        <LikeButton note={note} />
-      </footer>
-    </article>
+    <section className="side-card write-cta">
+      <NotebookPen size={20} />
+      <b>오늘 읽은 한 페이지를 남겨 보세요</b>
+      <p>공개로 남긴 기록은 여기에서 다른 독자들과 나눠요.</p>
+      <Link to={user ? '/notes' : '/login'} className="btn btn-primary">{user ? '기록 남기기' : '시작하기'}</Link>
+    </section>
+  )
+}
+
+// 함께 읽는 독자: 최근 공개 기록이 많은 독자를 팔로우할 수 있게
+function SuggestedReaders() {
+  const { user } = useAuth()
+  const [readers, setReaders] = useState(null)
+  useEffect(() => {
+    fetchSuggestedReaders(4).then(setReaders).catch(() => setReaders([]))
+  }, [user?.id])
+  if (!readers || readers.length === 0) return null
+  return (
+    <section className="side-card readers-card">
+      <span className="eyebrow"><UsersRound size={14} /> 함께 읽는 독자</span>
+      <ul className="reader-list">
+        {readers.map((r) => (
+          <li key={r.id}>
+            <Link to={`/users/${r.id}`} className="reader">
+              <Avatar name={r.nickname} size={34} />
+              <span>
+                <b>{r.nickname}</b>
+                <small>기록 {r.recentNoteCount}개 · {r.lastBookTitle}</small>
+              </span>
+            </Link>
+            <FollowButton userId={r.id} size="sm" />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+// 인기 책이 아직 없을 때 오른쪽 칸
+function TrendingEmpty() {
+  return (
+    <section className="side-card trend-card trend-empty">
+      <span className="eyebrow"><Flame size={14} /> 요즘 많이 기록되는 책</span>
+      <div>
+        <NotebookPen size={26} />
+        <p>이번 주에는 아직 순위가 없어요.<br />첫 공개 기록의 주인공이 되어 보세요.</p>
+        <Link to="/notes" className="btn btn-ghost">기록 남기기</Link>
+      </div>
+    </section>
   )
 }
 
 // 요즘 많이 기록되는 책 TOP 5 (순위 목록)
 function TrendingBooks({ books, onPick }) {
   return (
-    <section className="trend-card">
+    <section className="side-card trend-card">
       <span className="eyebrow"><Flame size={14} /> 요즘 많이 기록되는 책</span>
       <ol className="trend-list">
         {books.map((book, i) => (
@@ -202,14 +291,14 @@ function Finishers({ notes }) {
   const names = [...new Set(notes.map((n) => n.writerNickname))]
   const books = [...new Set(notes.map((n) => n.bookTitle))]
   return (
-    <section className="finish-strip">
-      <PartyPopper size={18} className="finish-icon" />
+    <section className="side-card finish-side">
+      <span className="eyebrow"><PartyPopper size={14} /> 이번 주 완독</span>
       <span className="avatar-stack">
-        {names.slice(0, 5).map((name) => <Avatar key={name} name={name} size={30} />)}
+        {names.slice(0, 6).map((name) => <Avatar key={name} name={name} size={30} />)}
       </span>
       <p>
-        이번 주 <b>{names.length}명</b>이 완독했어요
-        <span className="muted"> · {books.slice(0, 3).map((t) => `『${t}』`).join(' ')}{books.length > 3 ? ` 외 ${books.length - 3}권` : ''}</span>
+        <b>{names.length}명</b>이 책을 끝까지 읽었어요
+        <span className="muted"> {books.slice(0, 3).map((t) => `『${t}』`).join(' ')}{books.length > 3 ? ` 외 ${books.length - 3}권` : ''}</span>
       </p>
     </section>
   )

@@ -5,7 +5,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Modifying;
 
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 
 public interface ReadingNoteRepository extends JpaRepository<ReadingNote, Long> {
@@ -17,18 +22,43 @@ public interface ReadingNoteRepository extends JpaRepository<ReadingNote, Long> 
 
     // 공개 노트 최신 200개 (둘러보기 피드, 인기 책 집계에 사용)
     @EntityGraph(attributePaths = {"user", "book"})
-    List<ReadingNote> findTop200ByPublicNoteTrueOrderByCreatedAtDesc();
+    List<ReadingNote> findTop200ByPublicNoteTrueAndHiddenFalseOrderByCreatedAtDesc();
 
     // ===== 피드 페이징 (Slice: 다음 페이지가 있는지만 알면 되므로 전체 개수를 세지 않아 Page 보다 가볍다) =====
     @EntityGraph(attributePaths = {"user", "book"})
-    Slice<ReadingNote> findByPublicNoteTrue(Pageable pageable);
+    Slice<ReadingNote> findByPublicNoteTrueAndHiddenFalse(Pageable pageable);
 
     @EntityGraph(attributePaths = {"user", "book"})
-    Slice<ReadingNote> findByPublicNoteTrueAndFinishedTrue(Pageable pageable);
+    Slice<ReadingNote> findByPublicNoteTrueAndHiddenFalseAndFinishedTrue(Pageable pageable);
 
     @EntityGraph(attributePaths = {"user", "book"})
-    Slice<ReadingNote> findByPublicNoteTrueAndBookIsbn(String isbn, Pageable pageable);
+    Slice<ReadingNote> findByPublicNoteTrueAndHiddenFalseAndBookIsbn(String isbn, Pageable pageable);
 
     @EntityGraph(attributePaths = {"user", "book"})
-    Slice<ReadingNote> findByPublicNoteTrueAndFinishedTrueAndBookIsbn(String isbn, Pageable pageable);
+    Slice<ReadingNote> findByPublicNoteTrueAndHiddenFalseAndFinishedTrueAndBookIsbn(String isbn, Pageable pageable);
+
+    // 팔로잉 피드: 내가 팔로우하는 사람들의 공개 기록
+    @EntityGraph(attributePaths = {"user", "book"})
+    Slice<ReadingNote> findByPublicNoteTrueAndHiddenFalseAndUserIdIn(Collection<Long> userIds, Pageable pageable);
+
+    // 프로필: 한 사람의 공개 기록
+    @EntityGraph(attributePaths = {"user", "book"})
+    Slice<ReadingNote> findByPublicNoteTrueAndHiddenFalseAndUserId(Long userId, Pageable pageable);
+
+    long countByUserIdAndPublicNoteTrueAndHiddenFalse(Long userId);
+
+    // 독서 잔디: 이 날짜부터 기록한 날짜들 (내 프로필은 전부, 다른 사람은 공개 기록만)
+    @Query("select n.readDate from ReadingNote n where n.user.id = :userId and n.readDate >= :from")
+    List<LocalDate> findReadDatesSince(@Param("userId") Long userId, @Param("from") LocalDate from);
+
+    @Query("select n.readDate from ReadingNote n where n.user.id = :userId and n.readDate >= :from and n.publicNote = true and n.hidden = false")
+    List<LocalDate> findPublicReadDatesSince(@Param("userId") Long userId, @Param("from") LocalDate from);
+
+    // 회원 탈퇴: 이 회원 노트 번호들 (공감·신고를 먼저 지우기 위해)
+    @Query("select n.id from ReadingNote n where n.user.id = :userId")
+    List<Long> findIdsByUserId(@Param("userId") Long userId);
+
+    @Modifying
+    @Query("delete from ReadingNote n where n.user.id = :userId")
+    void deleteAllByUserId(@Param("userId") Long userId);
 }

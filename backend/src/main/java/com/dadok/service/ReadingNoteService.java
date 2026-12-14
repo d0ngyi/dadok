@@ -1,9 +1,11 @@
 package com.dadok.service;
 
+import com.dadok.community.NoteCommentRepository;
 import com.dadok.dto.ReadingNoteCreateRequestDTO;
 import com.dadok.dto.ReadingNoteUpdateRequestDTO;
 import com.dadok.entity.Book;
 import com.dadok.entity.ReadingNote;
+import com.dadok.entity.ShelfBook;
 import com.dadok.entity.User;
 import com.dadok.repository.NoteLikeRepository;
 import com.dadok.repository.ReadingNoteRepository;
@@ -24,8 +26,9 @@ public class ReadingNoteService {
     private final ReadingNoteRepository readingNoteRepository;
     private final UserRepository userRepository;
     private final BookService bookService;
-    private final FinishedBookService finishedBookService;
+    private final ShelfBookService shelfBookService;
     private final NoteLikeRepository noteLikeRepository;
+    private final NoteCommentRepository commentRepository;
 
     @Transactional
     public ReadingNote createNote(Long userId, ReadingNoteCreateRequestDTO dto) {
@@ -60,9 +63,11 @@ public class ReadingNoteService {
         );
         ReadingNote saved = readingNoteRepository.save(note);
 
-        // "완독" 으로 쓴 기록이면 완독 목록에도 올린다 (읽은 날짜 = 완독한 날)
+        // 기록을 쓴 책은 내 책장에 '읽는 중'으로 (읽고 싶은 책이었으면 읽는 중으로 바뀐다)
+        // "완독"으로 쓴 기록이면 그 책을 완독으로 (읽은 날짜 = 완독한 날)
+        ShelfBook shelf = shelfBookService.ensureReading(userId, book, bookTitle);
         if (dto.finished()) {
-            finishedBookService.markFinished(userId, book != null ? book.getIsbn() : null, bookTitle, dto.readDate());
+            shelf.finish(dto.readDate());
         }
         return saved;
     }
@@ -78,7 +83,8 @@ public class ReadingNoteService {
         ReadingNote note = readingNoteRepository.findById(noteId)
                 .filter(n -> n.getUser().getId().equals(userId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        noteLikeRepository.deleteAllByNoteId(note.getId()); // 공감이 노트를 참조하고 있으니 먼저 지운다
+        noteLikeRepository.deleteAllByNoteId(note.getId()); // 공감·댓글이 노트를 참조하고 있으니 먼저 지운다
+        commentRepository.deleteAllByNoteId(note.getId());
         readingNoteRepository.delete(note);
     }
 

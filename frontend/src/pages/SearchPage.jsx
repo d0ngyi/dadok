@@ -7,6 +7,7 @@ import { useBookSearch } from '../hooks.js'
 import BookOptions from '../components/BookOptions.jsx'
 import ReviewMarquee from '../components/ReviewMarquee.jsx'
 import { SkeletonBooks } from '../components/Skeleton.jsx'
+import { ContinueReading, FeaturedPage, Features, HeroCovers, PopularNotes, useHighlights } from '../components/HomeSections.jsx'
 
 export default function SearchPage() {
   // 검색어를 주소(?q=)에 저장해 두면, 상세 페이지에서 뒤로 가기 했을 때 결과가 유지된다.
@@ -17,6 +18,9 @@ export default function SearchPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
+  const highlights = useHighlights() // 인기 책, 오늘의 기록 (첫 화면 그림과 아래 섹션에 쓴다)
+  const trending = highlights?.trendingBooks ?? []
+  const showCovers = !query && trending.length >= 3
 
   // 자동완성: 입력하는 동안 후보 미리 보기 (검색 결과가 이미 나온 같은 검색어는 생략)
   const [suggestOpen, setSuggestOpen] = useState(false)
@@ -66,7 +70,8 @@ export default function SearchPage() {
 
   return (
     <>
-      <section className="hero">
+      <section className={`hero ${showCovers ? 'hero-split' : ''}`}>
+        <div className="hero-copy">
         <span className="eyebrow">책을 읽고, 나누고, 다독이다</span>
         <h1>오늘은 어떤 책을<br />펼쳐볼까요?</h1>
         <p className="muted">읽은 책을 찾아 한 줄 평과 별점을 남겨 보세요.</p>
@@ -93,10 +98,20 @@ export default function SearchPage() {
             <BookOptions results={suggestions} active={active} onPick={openBook} onHover={setActive} />
           )}
         </div>
+        </div>
+        {showCovers && <HeroCovers books={trending} />}
       </section>
 
-      {/* 검색하기 전에는 최근 리뷰 슬라이드 */}
-      {!query && <ReviewMarquee />}
+      {/* 검색하기 전: 최근 리뷰 슬라이드 → 읽고 있는 책 → 오늘의 한 페이지 → 공감 많은 기록 → (처음 온 사람) 소개 */}
+      {!query && (
+        <>
+          <ReviewMarquee />
+          <ContinueReading />
+          <FeaturedPage note={highlights?.todayNote} />
+          <PopularNotes excludeId={highlights?.todayNote?.id} />
+          <Features />
+        </>
+      )}
 
       {loading && <SkeletonBooks count={10} />}
       {error && <p className="center error">{error}</p>}

@@ -18,8 +18,16 @@ public class User {
     private Long id;
 
     // 카카오가 알려주는 회원 고유 번호. 같은 사람이 다시 로그인하면 이 값으로 찾는다.
-    @Column(nullable = false, unique = true)
+    // 이메일로 가입한 사람은 null
+    @Column(unique = true)
     private Long kakaoId;
+
+    // 이메일 회원가입: 로그인 아이디 (카카오로 가입한 사람은 null)
+    @Column(unique = true)
+    private String email;
+
+    // 이메일 회원가입: 비밀번호를 BCrypt 로 암호화한 값. 원래 비밀번호는 어디에도 저장하지 않는다.
+    private String password;
 
     @Column(nullable = false)
     private String nickname;
@@ -32,10 +40,30 @@ public class User {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    // 알림을 마지막으로 열어 본 때. 이보다 나중에 생긴 공감·댓글·팔로우가 '새 알림'
+    private LocalDateTime notificationsReadAt;
+
     public User(Long kakaoId, String nickname) {
         this.kakaoId = kakaoId;
         this.nickname = nickname;
         this.createdAt = LocalDateTime.now();
+    }
+
+    // 이메일로 가입한 회원. 가입할 때 닉네임을 직접 정하므로 nicknameSet = true
+    public static User ofEmail(String email, String encodedPassword, String nickname) {
+        User user = new User(null, nickname);
+        user.email = email;
+        user.password = encodedPassword;
+        user.nicknameSet = true;
+        return user;
+    }
+
+    public void markNotificationsRead() {
+        this.notificationsReadAt = LocalDateTime.now();
+    }
+
+    public void changePassword(String encodedPassword) {
+        this.password = encodedPassword;
     }
 
     // 카카오에서 닉네임을 바꿨으면 로그인할 때 우리 쪽도 맞춰 준다. (직접 정한 닉네임이 없을 때만)

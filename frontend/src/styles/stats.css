@@ -1,0 +1,56 @@
+/* 독서 통계 */
+
+/* ----- 통계 페이지 ----- */
+.year-switch { display: flex; align-items: center; gap: 8px; }
+.year-switch b { font-size: 1.05rem; min-width: 64px; text-align: center; }
+.year-switch .icon-btn:disabled { opacity: 0.3; cursor: default; }
+.tile-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+.tile { padding: 22px 24px; box-shadow: none; }
+.tile-head { display: flex; align-items: center; justify-content: space-between; color: var(--text-sub); font-size: 0.88rem; font-weight: 600; }
+.tile-head span { display: inline-flex; align-items: center; gap: 6px; }
+.tile-value { margin: 14px 0 4px; font-size: 2.2rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tile-value small { font-size: 1rem; font-weight: 600; color: var(--text-sub); letter-spacing: 0; }
+.tile-sub { margin: 8px 0 0; font-size: 0.85rem; color: var(--text-sub); }
+.progress { height: 8px; border-radius: 999px; background: var(--hover); overflow: hidden; margin-top: 12px; }
+.progress div { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.4s; }
+.link-btn {
+  display: inline-flex; align-items: center; gap: 4px; padding: 0; border: none; background: none;
+  font-size: 0.82rem; font-weight: 600; color: var(--text-sub);
+}
+.link-btn:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.goal-form { display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.goal-form input {
+  width: 90px; height: 38px; padding: 0 12px; border: 1px solid var(--text); border-radius: 10px; background: var(--card); color: var(--text);
+  font: inherit; font-size: 1rem; font-weight: 700;
+}
+.goal-form span { font-weight: 600; margin-right: 4px; }
+
+.chart-card { padding: 24px; box-shadow: none; }
+.chart-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.chart-card-head .section-title, .chart-card-head .tabs { margin: 0; }
+.chart { margin-top: 20px; }
+.chart-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.chart-plot { position: relative; height: 240px; padding-left: 28px; }
+.chart-grid { position: absolute; inset: 0 0 24px 28px; display: flex; flex-direction: column; justify-content: space-between; }
+.chart-gridline { position: relative; border-top: 1px solid var(--hover); }
+.chart-gridline:last-child { border-top-color: var(--border-strong); } /* 기준선(0)은 조금 진하게 */
+.chart-gridline span { position: absolute; left: -28px; top: -8px; width: 22px; text-align: right; font-size: 0.75rem; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.chart-bars { position: relative; height: 100%; display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; }
+.chart-col { display: flex; flex-direction: column; align-items: center; cursor: default; }
+.chart-bar-area { position: relative; flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.chart-bar { width: min(28px, 60%); background: var(--accent); border-radius: 4px 4px 0 0; transition: opacity 0.15s; }
+.chart-col.hover .chart-bar-area { background: color-mix(in srgb, var(--text) 4%, transparent); border-radius: 6px 6px 0 0; }
+.chart-tooltip {
+  position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; z-index: 2;
+  padding: 4px 10px; border-radius: 8px; background: var(--text); color: var(--bg); font-size: 0.78rem;
+  pointer-events: none;
+}
+.chart-xlabel { height: 24px; line-height: 24px; font-size: 0.75rem; color: var(--text-faint); }
+.chart-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: center; }
+.chart-table th { padding: 8px 4px; color: var(--text-sub); font-weight: 600; border-bottom: 1px solid var(--border); }
+.chart-table td { padding: 10px 4px; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 860px) {
+  .tile-grid { grid-template-columns: 1fr; }
+  .header-right .nav-link { padding: 0 8px; }
+}

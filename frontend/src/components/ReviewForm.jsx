@@ -82,7 +82,7 @@ export default function ReviewForm({ book, editing, onCreated, onCancel, onUnaut
       {error && <p className="error">{error}</p>}
 
       <div className="form-actions">
-        {editing && (
+        {onCancel && (
           <button type="button" className="btn btn-ghost" onClick={onCancel}>취소</button>
         )}
         <button className="btn btn-primary" disabled={submitting}>

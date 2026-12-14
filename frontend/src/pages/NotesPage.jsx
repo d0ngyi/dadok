@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Bookmark, Flame, Library, Plus, Search, X } from 'lucide-react'
+import { BookOpen, Bookmark, Flame, Library, Plus, Search, X } from 'lucide-react'
 import { useAuth } from '../App.jsx'
 import { useMyNotes, useShelf, useWishlist } from '../hooks.js'
 import { fetchStats } from '../api.js'
@@ -18,7 +18,7 @@ export default function NotesPage() {
   const onUnauthorized = useCallback(() => setUser(null), [setUser])
   const { notes, finishedMap, loading, error } = useMyNotes(user, onUnauthorized)
   const { shelf, add: addShelf, remove: removeShelf } = useShelf(user)
-  const { wishes, remove: removeWishBook } = useWishlist(user)
+  const { wishes, remove: removeWishBook, forget: forgetWish } = useWishlist(user)
 
   const [keyword, setKeyword] = useState('')
   const [filter, setFilter] = useState('all') // all | reading | finished | wish
@@ -83,6 +83,18 @@ export default function NotesPage() {
       else setAddError('책장에 추가하지 못했어요.')
     } finally {
       setAdding(false)
+    }
+  }
+
+  // 읽고 싶은 책 → 읽는 중 (같은 '내 책'의 상태만 바뀐다)
+  const startReading = async (wish) => {
+    try {
+      await addShelf(wish.book, wish.book.title)
+      forgetWish(wish.id)
+      toast('읽는 중으로 옮겼어요. 첫 기록을 남겨 보세요!')
+    } catch (err) {
+      if (err.status === 401) onUnauthorized()
+      else toast.error('옮기지 못했어요.')
     }
   }
 
@@ -192,6 +204,9 @@ export default function NotesPage() {
                   </button>
                   <h3>{wish.book.title}</h3>
                   <p>{wish.book.author}</p>
+                  <button className="start-reading" onClick={() => startReading(wish)}>
+                    <BookOpen size={13} /> 읽기 시작
+                  </button>
                 </div>
               ))}
             </div>

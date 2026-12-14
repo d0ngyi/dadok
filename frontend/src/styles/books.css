@@ -1,0 +1,263 @@
+/* 책 검색(메인), 책 카드·표지, 책 상세, 리뷰, 별점, 메인 리뷰 슬라이드 */
+
+/* ----- 검색 ----- */
+.hero { text-align: center; padding: 64px 0 56px; }
+.eyebrow {
+  display: inline-block; margin-bottom: 16px; padding: 4px 12px;
+  border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+  font-size: 0.8rem; font-weight: 600;
+}
+.hero h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; line-height: 1.25; margin-bottom: 12px; }
+.search-bar {
+  margin: 32px auto 0; max-width: 560px;
+  display: flex; align-items: center; gap: 10px;
+  height: 56px; padding: 0 8px 0 20px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+  color: var(--text-faint); transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.search-bar:focus-within { background: var(--card); border-color: var(--text); box-shadow: 0 0 0 4px color-mix(in srgb, var(--text) 8%, transparent); }
+.search-bar input { flex: 1; min-width: 0; border: none; outline: none; background: none; font: inherit; font-size: 1rem; color: var(--text); }
+.search-bar input::placeholder { color: var(--text-faint); }
+
+/* ----- 책 목록 ----- */
+.book-grid { display: grid; gap: 32px 20px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.book-card {
+  background: none; border: none; padding: 0; text-align: left; color: inherit;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.book-card:hover .cover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12); }
+.book-card:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
+.book-card-body h3 {
+  font-size: 0.95rem; font-weight: 600; line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.book-card-body p { margin: 4px 0 0; font-size: 0.82rem; color: var(--text-sub); }
+.book-card-body p.small { color: var(--text-faint); margin-top: 0; }
+
+/* 책 표지 */
+.cover {
+  aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover-md { width: 100%; }
+.cover-lg { width: 220px; flex-shrink: 0; }
+.cover-empty {
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: linear-gradient(160deg, var(--hover), var(--muted));
+  color: var(--text-sub); font-weight: 600; text-align: center; font-size: 0.9rem;
+}
+
+/* ----- 책 상세 ----- */
+.back {
+  display: inline-flex; align-items: center; gap: 6px; margin-bottom: 20px;
+  background: none; border: none; color: var(--text-sub); padding: 0; font-size: 0.9rem;
+}
+.back:hover { color: var(--text); }
+.book-detail { display: flex; gap: 40px; padding: 32px; }
+.book-info { flex: 1; min-width: 0; }
+.book-info h1 { font-size: 1.9rem; font-weight: 800; line-height: 1.3; }
+.author { color: var(--text-sub); margin: 8px 0 24px; }
+.meta {
+  display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 4px 40px;
+  margin: 0 0 24px; padding: 16px 0; border-block: 1px solid var(--border);
+}
+.meta div { display: flex; flex-direction: column; }
+.meta dt { color: var(--text-faint); font-size: 0.78rem; }
+.meta dd { margin: 0; font-size: 0.92rem; font-weight: 500; }
+.description { color: var(--text-body); line-height: 1.8; margin: 0; }
+
+/* ----- 리뷰 ----- */
+.review-section { margin-top: 56px; }
+.review-form { padding: 28px; display: flex; flex-direction: column; gap: 20px; }
+.review-form h3 { font-size: 1.1rem; font-weight: 700; }
+.field { display: flex; flex-direction: column; gap: 8px; }
+.field > span { font-weight: 600; font-size: 0.88rem; }
+.field input, .field textarea {
+  border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+  background: var(--surface); font: inherit; font-size: 0.95rem; color: var(--text); resize: vertical;
+  transition: border-color 0.15s, background 0.15s;
+}
+.field input:focus, .field textarea:focus { outline: none; background: var(--card); border-color: var(--text); }
+.field textarea { line-height: 1.7; }
+.checkbox { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--text-sub); }
+.checkbox input { accent-color: var(--text); width: 16px; height: 16px; }
+.review-form .btn { align-self: flex-end; height: 44px; padding: 0 24px; }
+
+.login-prompt { padding: 40px; text-align: center; background: var(--surface); box-shadow: none; }
+.login-prompt p { margin: 0 0 16px; color: var(--text-sub); }
+
+.review-list { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
+.review-card { padding: 20px 24px; box-shadow: none; }
+.review-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.one-line { font-size: 1.05rem; font-weight: 700; margin: 12px 0 4px; }
+.quote-icon { color: var(--text-faint); margin-right: 6px; vertical-align: -2px; }
+.review-content { white-space: pre-wrap; line-height: 1.75; margin: 8px 0 0; color: var(--text-body); }
+.spoiler {
+  margin-top: 8px; width: 100%; padding: 14px; border: none; border-radius: 10px;
+  background: var(--surface); color: var(--text-sub); font-size: 0.9rem;
+}
+.spoiler:hover { background: var(--hover); }
+.hint { margin-top: 32px; text-align: center; color: var(--text-faint); }
+
+/* ----- 별점 ----- */
+.stars { display: inline-flex; align-items: center; gap: 2px; }
+.star { position: relative; display: inline-block; }
+.star svg { display: block; }
+.star-empty { color: var(--muted); fill: var(--muted); }
+.star-fill { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: var(--star); }
+.star-fill svg { fill: var(--star); }
+.star-hit { position: absolute; top: 0; bottom: 0; width: 50%; padding: 0; border: none; background: none; }
+.star-hit.left { left: 0; }
+.star-hit.right { right: 0; }
+.star-label { margin-left: 10px; font-size: 1.05rem; font-weight: 700; min-width: 2.5em; font-variant-numeric: tabular-nums; }
+
+
+@media (max-width: 640px) {
+  .hero { padding: 40px 0; }
+  .book-grid { grid-template-columns: repeat(2, 1fr); gap: 24px 14px; }
+  .book-detail { flex-direction: column; align-items: center; padding: 24px; gap: 24px; }
+  .book-info h1 { font-size: 1.5rem; }
+  .cover-lg { width: 160px; }
+  .meta { grid-template-columns: repeat(2, auto); }
+  .greeting { display: none; }
+}
+
+
+/* ----- 평균 별점 ----- */
+.rating-summary { display: flex; align-items: center; gap: 20px; padding: 20px 24px; margin-bottom: 16px; box-shadow: none; background: var(--surface); }
+.rating-big { font-size: 2.6rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.rating-summary p { margin: 6px 0 0; }
+.review-head-right { display: inline-flex; align-items: center; gap: 6px; }
+
+
+/* ----- 메인: 최근 리뷰 슬라이드 ----- */
+.marquee-section { margin-top: 8px; }
+.marquee-section .section-title { justify-content: center; border: none; }
+.marquee {
+  display: flex; flex-direction: column; gap: 14px;
+  /* 화면 전체 폭으로 넓히고 양 끝은 흐리게 */
+  width: 100vw; margin-left: calc(50% - 50vw);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.marquee-row { overflow: hidden; }
+.marquee-track { display: flex; gap: 14px; width: max-content; animation: marquee-left var(--duration, 40s) linear infinite; }
+.marquee-row.right .marquee-track { animation-name: marquee-right; }
+.marquee-row:hover .marquee-track { animation-play-state: paused; } /* 마우스를 올리면 멈춤 */
+/* 목록을 두 번 붙였으니 절반(-50%)만큼 움직이면 처음과 똑같은 모습 → 끊김 없이 반복 */
+@keyframes marquee-left { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes marquee-right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation: none; }
+  .marquee-row { overflow-x: auto; }
+}
+
+.marquee-card {
+  display: flex; gap: 14px; align-items: center; width: 320px; flex-shrink: 0;
+  padding: 12px 16px 12px 12px; text-align: left; color: inherit;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.marquee-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow); }
+.marquee-card .cover { width: 52px; flex-shrink: 0; border-radius: 5px; }
+.marquee-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.marquee-rating { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; font-weight: 700; color: var(--text); }
+.marquee-rating svg { color: var(--star); fill: var(--star); }
+.marquee-quote {
+  margin: 0; font-size: 0.92rem; font-weight: 600; line-height: 1.45;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.marquee-meta { font-size: 0.75rem; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ===== 메인 v2: 2단 첫 화면 + 아래 섹션들 ===== */
+/* 첫 화면: 왼쪽 글·검색, 오른쪽 책 표지 부채꼴 */
+.hero-split {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 40px;
+  text-align: left; min-height: min(560px, 62vh); padding: 40px 0 48px;
+}
+.hero-split .hero-copy { max-width: 560px; }
+.hero-split h1 { font-size: clamp(2.2rem, 4vw, 3.4rem); }
+.hero-split .search-wrap { margin: 32px 0 0; }
+.hero-covers { position: relative; height: 380px; display: grid; place-items: center; }
+.hero-cover {
+  position: absolute; width: 180px; padding: 0; border: none; background: none; cursor: pointer;
+}
+.hero-cover .cover { width: 100%; border-radius: 10px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22); border: none; }
+/* 표지 뒤의 은은한 원 */
+.hero-covers::before {
+  content: ''; position: absolute; width: 420px; height: 420px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent), transparent 68%);
+}
+
+.home-section { margin-top: 80px; }
+.home-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.home-head h2 { display: flex; align-items: center; gap: 8px; font-size: 1.35rem; font-weight: 800; }
+.home-head h2 svg { color: var(--text-sub); }
+.home-head p { margin: 4px 0 0; font-size: 0.92rem; color: var(--text-sub); }
+
+/* 인기 책: 큰 표지 5권 */
+
+/* 오늘의 한 페이지: 큰 인용 */
+.featured-page {
+  margin: 0; padding: 56px clamp(24px, 6vw, 88px); border-radius: 28px; position: relative;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface) 70%); border: 1px solid var(--accent-border);
+}
+.featured-mark { color: var(--accent); margin-bottom: 18px; }
+.featured-page blockquote {
+  margin: 0; font-size: clamp(1.3rem, 2.2vw, 1.85rem); line-height: 1.65; font-weight: 700; letter-spacing: -0.02em;
+  color: var(--text); white-space: pre-wrap; word-break: keep-all;
+  display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden;
+}
+.featured-page figcaption { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 32px; }
+.featured-who, .featured-book { display: flex; align-items: center; gap: 10px; }
+.featured-who > span:not(.pn-avatar), .featured-book > span { display: flex; flex-direction: column; }
+.featured-who b, .featured-book b { font-size: 0.95rem; }
+.featured-who small, .featured-book small { font-size: 0.82rem; color: var(--text-sub); }
+.featured-book { padding: 8px 14px 8px 8px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); }
+.featured-book .cover { width: 36px; border-radius: 4px; }
+.featured-book:hover b { text-decoration: underline; text-underline-offset: 3px; }
+
+/* 읽고 있는 책 이어 기록하기 */
+.continue-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.continue-card {
+  display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 16px;
+  background: var(--card); border: 1px solid var(--border); transition: border-color 0.15s, box-shadow 0.15s;
+}
+.continue-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow); }
+.continue-card .cover { width: 52px; flex: none; border-radius: 6px; }
+.continue-card > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.continue-card b { font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.continue-card small { font-size: 0.82rem; color: var(--text-sub); }
+.continue-card em { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-style: normal; font-size: 0.8rem; font-weight: 600; color: var(--accent); }
+
+/* 처음 온 사람: 기능 소개 + 시작하기 */
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.feature { padding: 26px; border-radius: 20px; background: var(--card); border: 1px solid var(--border); }
+.feature-icon { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); margin-bottom: 16px; }
+.feature b { display: block; font-size: 1.05rem; margin-bottom: 6px; }
+.feature p { margin: 0; font-size: 0.92rem; color: var(--text-sub); line-height: 1.7; }
+.home-cta {
+  display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+  margin-top: 16px; padding: 28px 32px; border-radius: 20px; background: var(--hero-bg); color: var(--inverse-text);
+}
+.home-cta b { font-size: 1.25rem; }
+.home-cta p { margin: 4px 0 0; color: #a1a1aa; font-size: 0.92rem; }
+.home-cta .btn-primary { background: #fafafa; color: #18181b; height: 46px; padding: 0 22px; }
+
+.marquee-section { margin-top: 24px; }
+
+@media (max-width: 960px) {
+  .hero-split { grid-template-columns: minmax(0, 1fr); text-align: center; min-height: 0; }
+  .hero-split .hero-copy { max-width: none; }
+  .hero-split .search-wrap { margin: 32px auto 0; }
+  .hero-covers { display: none; }
+  .features { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .home-section { margin-top: 56px; }
+  .featured-page { padding: 32px 24px; border-radius: 20px; }
+  .home-head { flex-direction: column; align-items: flex-start; }
+}

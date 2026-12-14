@@ -2,7 +2,7 @@ package com.dadok.service;
 
 import com.dadok.dto.ReadingStatsResponseDTO;
 import com.dadok.entity.ReadingNote;
-import com.dadok.repository.FinishedBookRepository;
+import com.dadok.repository.ShelfBookRepository;
 import com.dadok.repository.ReadingGoalRepository;
 import com.dadok.repository.ReadingNoteRepository;
 import com.dadok.repository.UserRepository;
@@ -23,7 +23,7 @@ import static org.mockito.BDDMockito.given;
 class ReadingStatsServiceUnitTest {
 
     @Mock ReadingNoteRepository readingNoteRepository;
-    @Mock FinishedBookRepository finishedBookRepository;
+    @Mock ShelfBookRepository shelfBookRepository;
     @Mock ReadingGoalRepository readingGoalRepository;
     @Mock UserRepository userRepository;
 
@@ -45,7 +45,7 @@ class ReadingStatsServiceUnitTest {
                 noteOn(today.minusDays(33)), noteOn(today.minusDays(34))
         );
         given(readingNoteRepository.findAllByUserIdOrderByReadDateDescIdDesc(1L)).willReturn(notes);
-        given(finishedBookRepository.findAllByUserIdOrderByFinishedDateDesc(1L)).willReturn(List.of());
+        given(shelfBookRepository.findAllByUserIdAndStatusOrderByFinishedDateDesc(1L, com.dadok.entity.ShelfStatus.FINISHED)).willReturn(List.of());
         given(readingGoalRepository.findByUserIdAndYear(1L, today.getYear())).willReturn(Optional.empty());
 
         ReadingStatsResponseDTO stats = readingStatsService.getStats(1L, today.getYear());
@@ -60,7 +60,7 @@ class ReadingStatsServiceUnitTest {
         LocalDate today = LocalDate.now();
         given(readingNoteRepository.findAllByUserIdOrderByReadDateDescIdDesc(1L))
                 .willReturn(List.of(noteOn(today.minusDays(1)), noteOn(today.minusDays(2))));
-        given(finishedBookRepository.findAllByUserIdOrderByFinishedDateDesc(1L)).willReturn(List.of());
+        given(shelfBookRepository.findAllByUserIdAndStatusOrderByFinishedDateDesc(1L, com.dadok.entity.ShelfStatus.FINISHED)).willReturn(List.of());
         given(readingGoalRepository.findByUserIdAndYear(1L, today.getYear())).willReturn(Optional.empty());
 
         ReadingStatsResponseDTO stats = readingStatsService.getStats(1L, today.getYear());

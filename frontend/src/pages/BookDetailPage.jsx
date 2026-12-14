@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Bookmark, BookmarkCheck, NotebookPen } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { ArrowLeft, Bookmark, BookmarkCheck, NotebookPen, PenLine } from 'lucide-react'
 import BookCover from '../components/BookCover.jsx'
 import ReviewForm from '../components/ReviewForm.jsx'
 import ReviewCard from '../components/ReviewCard.jsx'
 import PublicNoteCard from '../components/PublicNoteCard.jsx'
 import StarRating from '../components/StarRating.jsx'
 import { useAuth } from '../App.jsx'
-import { KAKAO_LOGIN_URL, fetchBook, fetchBookReviews, fetchFeed } from '../api.js'
+import { fetchBook, fetchBookReviews, fetchFeed } from '../api.js'
 import { useShelf, useWishlist } from '../hooks.js'
 import { bookNotesPath } from '../notes.js'
 import { toast } from '../toast.js'
@@ -32,7 +33,9 @@ export default function BookDetailPage() {
       .catch((err) => setBookError(err.status === 404 ? '책 정보를 찾을 수 없어요.' : err.message))
   }, [isbn, state])
   const [reviewData, setReviewData] = useState(null) // { averageRating, reviewCount, reviews }
-  const [publicNotes, setPublicNotes] = useState([])
+  const [publicNotes, setPublicNotes] = useState(null)
+  const [tab, setTab] = useState('reviews') // 'reviews' | 'notes'
+  const [writing, setWriting] = useState(false) // 리뷰 쓰기 폼 열기
 
   // 이 책의 리뷰 목록 + 평균 별점 불러오기 (리뷰를 새로 쓰면 다시 부른다)
   const loadReviews = useCallback(() => {
@@ -42,8 +45,9 @@ export default function BookDetailPage() {
 
   useEffect(() => {
     loadReviews()
+    setWriting(false)
     if (isbn)
-      fetchFeed('latest', isbn, 0, 20)
+      fetchFeed('latest', isbn, 0, 30)
         .then((res) => setPublicNotes(res.items))
         .catch(() => setPublicNotes([]))
   }, [isbn, loadReviews])
@@ -93,8 +97,9 @@ export default function BookDetailPage() {
                       await remove(wish.id)
                       toast.info('읽고 싶은 책에서 뺐어요.')
                     } else {
-                      await add(book)
-                      toast('읽고 싶은 책에 담았어요.')
+                      const saved = await add(book)
+                      if (saved.status === 'WISH') toast('읽고 싶은 책에 담았어요.')
+                      else toast.info(saved.status === 'FINISHED' ? '이미 완독한 책이에요.' : '이미 읽고 있는 책이에요.')
                     }
                   } catch (err) {
                     if (err.status === 401) setUser(null)
@@ -119,60 +124,112 @@ export default function BookDetailPage() {
         </div>
       </section>
 
-      <section className="review-section">
-        <h2 className="section-title">
-          리뷰 {reviewData && <span className="count">{reviewData.reviewCount}</span>}
-        </h2>
+      {/* 리뷰 / 독서노트를 탭으로 나눠서 한 번에 하나만 (예전엔 둘이 길게 이어져 있었다) */}
+      <div className="book-tabs seg seg-animated" role="tablist" aria-label="이 책의 이야기">
+        {[
+          ['reviews', '리뷰', reviewData?.reviewCount],
+          ['notes', '독자들의 기록', publicNotes?.length],
+        ].map(([value, label, count]) => (
+          <button key={value} role="tab" aria-selected={tab === value} className={tab === value ? 'on' : ''} onClick={() => setTab(value)}>
+            {tab === value && <motion.span layoutId="book-tab" className="seg-pill" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+            <span className="seg-label">{label}{count > 0 && <em>{count}</em>}</span>
+          </button>
+        ))}
+      </div>
 
-        {/* 평균 별점 */}
-        {reviewData && reviewData.reviewCount > 0 && (
-          <div className="rating-summary card">
-            <b className="rating-big">{reviewData.averageRating.toFixed(1)}</b>
-            <div>
-              <StarRating value={Math.round(reviewData.averageRating * 2)} size={22} />
-              <p className="muted small">독자 {reviewData.reviewCount}명의 평균 별점</p>
+      {tab === 'reviews' && (
+        <section className="review-section" role="tabpanel">
+          <div className="review-top">
+            {/* 평균 별점 */}
+            {reviewData && reviewData.reviewCount > 0 ? (
+              <div className="rating-summary">
+                <b className="rating-big">{reviewData.averageRating.toFixed(1)}</b>
+                <div>
+                  <StarRating value={Math.round(reviewData.averageRating * 2)} size={20} />
+                  <p className="muted small">독자 {reviewData.reviewCount}명의 평균 별점</p>
+                </div>
+              </div>
+            ) : (
+              <p className="muted small">{reviewData ? '아직 리뷰가 없어요. 첫 리뷰를 남겨 보세요!' : ''}</p>
+            )}
+            {user && myReview ? (
+              <span className="my-review-hint">이미 리뷰를 남겼어요</span>
+            ) : user ? (
+              !writing && (
+                <button className="btn btn-primary" onClick={() => setWriting(true)}>
+                  <PenLine size={15} /> 리뷰 쓰기
+                </button>
+              )
+            ) : (
+              <Link className="btn btn-primary" to="/login" state={{ from: `/books/${isbn}` }}>로그인하고 리뷰 쓰기</Link>
+            )}
+          </div>
+
+          {/* 리뷰 쓰기를 누르면 폼이 부드럽게 펼쳐진다 */}
+          <AnimatePresence initial={false}>
+            {writing && user && !myReview && (
+              <motion.div
+                key="form"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                style={{ overflow: 'hidden' }}
+              >
+                <ReviewForm
+                  book={book}
+                  onCreated={() => {
+                    setWriting(false)
+                    loadReviews()
+                  }}
+                  onCancel={() => setWriting(false)}
+                  onUnauthorized={() => setUser(null)}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {reviewData?.reviews.length > 0 && (
+            <div className="review-list">
+              {reviewData.reviews.map((review) => (
+                <ReviewCard
+                  key={review.id}
+                  review={review}
+                  book={book}
+                  isMine={user?.id === review.writerId}
+                  onChanged={loadReviews}
+                />
+              ))}
             </div>
-          </div>
-        )}
+          )}
+          {!reviewData && <SkeletonCards count={2} />}
+        </section>
+      )}
 
-        {user && myReview ? (
-          <p className="my-review-hint">이 책에 이미 리뷰를 남겼어요. 아래 내 리뷰에서 수정하거나 지울 수 있어요.</p>
-        ) : user ? (
-          <ReviewForm book={book} onCreated={loadReviews} onUnauthorized={() => setUser(null)} />
-        ) : (
-          <div className="login-prompt card">
-            <p>리뷰를 남기려면 로그인이 필요해요.</p>
-            <a className="btn btn-kakao" href={KAKAO_LOGIN_URL}>카카오로 시작하기</a>
-          </div>
-        )}
-
-        {reviewData?.reviews.length > 0 ? (
-          <div className="review-list">
-            {reviewData.reviews.map((review) => (
-              <ReviewCard
-                key={review.id}
-                review={review}
-                book={book}
-                isMine={user?.id === review.writerId}
-                onChanged={loadReviews}
-              />
-            ))}
-          </div>
-        ) : (
-          reviewData ? <p className="muted small hint">아직 리뷰가 없어요. 첫 리뷰를 남겨 보세요!</p> : <SkeletonCards count={2} />
-        )}
-      </section>
-
-      {publicNotes.length > 0 && (
-        <section className="review-section">
-          <h2 className="section-title">
-            독자들의 독서노트 <span className="count">{publicNotes.length}</span>
-          </h2>
-          <div className="review-list">
-            {publicNotes.map((note) => (
-              <PublicNoteCard key={note.id} note={note} showBook={false} />
-            ))}
-          </div>
+      {tab === 'notes' && (
+        <section className="review-section" role="tabpanel">
+          {!publicNotes && <SkeletonCards count={4} masonry />}
+          {publicNotes?.length === 0 && (
+            <div className="empty slim">
+              <p>아직 이 책의 공개 기록이 없어요.</p>
+              {user && (
+                <button className="btn btn-ghost" onClick={async () => {
+                  await addShelf(book).catch(() => {})
+                  navigate(bookNotesPath(book), { state: { book } })
+                }}>
+                  <NotebookPen size={15} /> 첫 기록 남기기
+                </button>
+              )}
+            </div>
+          )}
+          {publicNotes?.length > 0 && (
+            <div className="masonry book-notes-grid">
+              {publicNotes.map((note) => (
+                <div key={note.id} className="masonry-item">
+                  <PublicNoteCard note={note} showBook={false} />
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       )}
     </>

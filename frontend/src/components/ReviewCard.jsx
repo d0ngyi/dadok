@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Pencil, Quote, Share2, Trash2 } from 'lucide-react'
 import StarRating from './StarRating.jsx'
 import ShareCardModal from './ShareCardModal.jsx'
 import ReviewForm from './ReviewForm.jsx'
 import { deleteReview } from '../api.js'
 import { deleteWithUndo } from '../toast.js'
+import ReportButton from './ReportButton.jsx'
 
 // 리뷰 한 개. book 을 넘기면 공유 카드에 표지/저자가 들어간다.
 // isMine: 내가 쓴 리뷰면 공유 / 수정 / 삭제 버튼
@@ -48,7 +50,8 @@ export default function ReviewCard({ review, book, isMine = false, onChanged }) 
         <StarRating value={Math.round(review.rating * 2)} size={18} />
         <span className="review-head-right">
           <span className="muted small">
-            {review.writerNickname} · {date}
+            {/* 닉네임을 누르면 그 독자의 프로필로 */}
+            <Link to={`/users/${review.writerId}`} className="review-writer">{review.writerNickname}</Link> · {date}
           </span>
           {isMine && (
             <>
@@ -63,6 +66,7 @@ export default function ReviewCard({ review, book, isMine = false, onChanged }) 
               </button>
             </>
           )}
+          {!isMine && <ReportButton targetType="REVIEW" targetId={review.id} onReported={() => setHidden(true)} />}
         </span>
       </header>
 

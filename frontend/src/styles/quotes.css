@@ -1,0 +1,81 @@
+/* 문장 수집 */
+
+/* ----- 문장 수집 ----- */
+.quote-form { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: none; margin-bottom: 28px; }
+.quote-form.compact { margin-bottom: 18px; }
+.quote-input { position: relative; }
+.quote-input textarea {
+  width: 100%; box-sizing: border-box; resize: vertical; border: 1px solid var(--border); border-radius: 12px;
+  padding: 14px 16px 26px; font: inherit; font-size: 1.02rem; line-height: 1.75; background: var(--surface);
+  color: var(--text);
+}
+.quote-input textarea:focus { border-color: var(--text); background: var(--card); }
+.quote-count { position: absolute; right: 12px; bottom: 10px; font-size: 0.75rem; color: var(--text-faint); }
+.quote-form-bottom { display: flex; gap: 10px; justify-content: flex-end; }
+.quote-page {
+  width: 110px; height: 42px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border);
+  border-radius: 10px; font: inherit; font-size: 0.9rem; background: var(--card); color: var(--text);
+}
+.quote-form-bottom .btn { height: 42px; }
+
+.quote-card { margin: 0; padding: 22px 22px 14px; box-shadow: none; position: relative; transition: border-color 0.15s; }
+.quote-card:hover { border-color: var(--border-strong); }
+.quote-card::before {
+  content: '“'; position: absolute; top: 2px; left: 16px; font-size: 3.2rem; line-height: 1;
+  color: var(--accent-border); font-family: Georgia, serif;
+}
+.quote-card blockquote {
+  margin: 14px 0 0; white-space: pre-wrap; font-size: 1.02rem; line-height: 1.85; color: var(--text-body);
+  font-weight: 500; letter-spacing: -0.01em;
+}
+.quote-card figcaption {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border);
+}
+.quote-book { display: flex; align-items: center; gap: 10px; min-width: 0; color: inherit; text-decoration: none; }
+.quote-book .cover { width: 28px; flex: none; border-radius: 4px; }
+.quote-book span { display: flex; flex-direction: column; min-width: 0; }
+.quote-book b { font-size: 0.82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quote-book small { font-size: 0.75rem; color: var(--text-faint); }
+a.quote-book:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.quote-actions { display: flex; gap: 2px; flex: none; }
+.quote-card:hover .icon-btn { opacity: 1; }
+
+.quote-featured {
+  margin: 0 0 28px; padding: 32px 36px; border-radius: 20px;
+  background: linear-gradient(135deg, var(--accent-soft) 0%, var(--surface) 100%); border: 1px solid var(--accent-border);
+}
+.quote-featured-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.quote-featured-head > span { font-size: 0.8rem; font-weight: 700; color: var(--accent); }
+.quote-featured blockquote {
+  margin: 0; font-size: 1.35rem; line-height: 1.7; font-weight: 600; color: var(--text);
+  white-space: pre-wrap; letter-spacing: -0.02em;
+}
+.quote-featured p { margin: 14px 0 0; font-size: 0.88rem; color: var(--text-sub); }
+
+.chip-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 20px; scrollbar-width: none; }
+.chip-row::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--card); font: inherit; font-size: 0.85rem;
+  color: var(--text-sub); cursor: pointer; max-width: 220px;
+}
+.chip span { font-size: 0.75rem; color: var(--text-faint); }
+.chip.on { background: var(--text); border-color: var(--text); color: var(--bg); }
+.chip.on span { color: var(--text-faint); }
+.book-quotes { margin-top: 48px; }
+
+@media (max-width: 640px) {
+  .quote-featured { padding: 24px 22px; }
+  .quote-featured blockquote { font-size: 1.15rem; }
+}
+
+/* 모은 문장 검색창 */
+.quote-search {
+  display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; margin-bottom: 14px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text-faint);
+}
+.quote-search:focus-within { background: var(--card); border-color: var(--text); }
+.quote-search input { flex: 1; min-width: 0; border: none; outline: none; background: none; font: inherit; font-size: 0.92rem; color: var(--text); }
+.quote-search button { display: grid; place-items: center; border: none; background: none; color: var(--text-faint); padding: 4px; cursor: pointer; }
+.quote-book .cover { overflow: hidden; font-size: 0; } /* 작은 표지 자리에서는 제목 글자 숨김 */

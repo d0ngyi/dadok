@@ -1,11 +1,12 @@
 package com.dadok.service;
 
 import com.dadok.dto.ReadingStatsResponseDTO;
-import com.dadok.entity.FinishedBook;
+import com.dadok.entity.ShelfBook;
+import com.dadok.entity.ShelfStatus;
 import com.dadok.entity.ReadingGoal;
 import com.dadok.entity.ReadingNote;
 import com.dadok.entity.User;
-import com.dadok.repository.FinishedBookRepository;
+import com.dadok.repository.ShelfBookRepository;
 import com.dadok.repository.ReadingGoalRepository;
 import com.dadok.repository.ReadingNoteRepository;
 import com.dadok.repository.UserRepository;
@@ -24,13 +25,13 @@ import java.util.*;
 public class ReadingStatsService {
 
     private final ReadingNoteRepository readingNoteRepository;
-    private final FinishedBookRepository finishedBookRepository;
+    private final ShelfBookRepository shelfBookRepository;
     private final ReadingGoalRepository readingGoalRepository;
     private final UserRepository userRepository;
 
     public ReadingStatsResponseDTO getStats(Long userId, int year) {
         List<ReadingNote> notes = readingNoteRepository.findAllByUserIdOrderByReadDateDescIdDesc(userId);
-        List<FinishedBook> finished = finishedBookRepository.findAllByUserIdOrderByFinishedDateDesc(userId);
+        List<ShelfBook> finished = shelfBookRepository.findAllByUserIdAndStatusOrderByFinishedDateDesc(userId, ShelfStatus.FINISHED);
 
         // 월별 개수: 크기 12 배열에 해당 달 칸을 +1 (index 0 = 1월)
         int[] monthlyNotes = new int[12];
@@ -40,7 +41,7 @@ public class ReadingStatsService {
 
         int[] monthlyFinished = new int[12];
         finished.stream()
-                .filter(f -> f.getFinishedDate().getYear() == year)
+                .filter(f -> f.getFinishedDate() != null && f.getFinishedDate().getYear() == year)
                 .forEach(f -> monthlyFinished[f.getFinishedDate().getMonthValue() - 1]++);
 
         // 연속 기록: 기록한 "날짜"만 모아서 (하루에 여러 번 써도 하루로)

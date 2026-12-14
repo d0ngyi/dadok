@@ -43,6 +43,14 @@ public class Review {
     @Column
     private LocalDateTime updatedAt;
 
+    // 신고가 3건 이상 쌓이면 자동으로 숨긴다 (둘러보기·리뷰 목록에서 빠짐, 작성자 본인에게는 그대로 보임)
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean hidden;
+
+    public void hide() {
+        this.hidden = true;
+    }
+
 
     public Review(Book book, User user, String oneLineReview, int rating, String content, boolean spoiler) {
         this.book = book;

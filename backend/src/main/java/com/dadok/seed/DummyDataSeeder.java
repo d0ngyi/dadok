@@ -37,9 +37,7 @@ public class DummyDataSeeder implements ApplicationRunner {
     private final BookService bookService;
     private final ReviewRepository reviewRepository;
     private final ReadingNoteRepository readingNoteRepository;
-    private final FinishedBookRepository finishedBookRepository;
     private final ShelfBookRepository shelfBookRepository;
-    private final WishBookRepository wishBookRepository;
     private final ReadingGoalRepository readingGoalRepository;
     private final NoteLikeRepository noteLikeRepository;
 
@@ -148,7 +146,7 @@ public class DummyDataSeeder implements ApplicationRunner {
 
             for (int b = 0; b < myBooks.size(); b++) {
                 Book book = myBooks.get(b);
-                shelfBookRepository.save(new ShelfBook(user, book, book.getTitle()));
+                ShelfBook shelf = shelfBookRepository.save(new ShelfBook(user, book, book.getTitle(), ShelfStatus.READING));
 
                 // 리뷰 (대부분 남기고, 별점은 3~5점 위주)
                 if (random.nextInt(10) < 8) {
@@ -178,7 +176,8 @@ public class DummyDataSeeder implements ApplicationRunner {
                             random.nextInt(10) < 7, // 70% 는 공개
                             finished ? NOTE_BODIES[7] : NOTE_BODIES[random.nextInt(NOTE_BODIES.length)]));
                     if (finished) {
-                        finishedBookRepository.save(new FinishedBook(user, book.getIsbn(), book.getTitle(), date));
+                        shelf.finish(date);
+                        shelfBookRepository.save(shelf);
                     }
                 }
             }
@@ -188,7 +187,7 @@ public class DummyDataSeeder implements ApplicationRunner {
             others.removeAll(myBooks);
             Collections.shuffle(others, random);
             others.stream().limit(1 + random.nextInt(3))
-                    .forEach(book -> wishBookRepository.save(new WishBook(user, book)));
+                    .forEach(book -> shelfBookRepository.save(new ShelfBook(user, book, book.getTitle(), ShelfStatus.WISH)));
 
             // 연간 목표
             readingGoalRepository.save(new ReadingGoal(user, year, 12 + random.nextInt(4) * 6));
@@ -202,7 +201,7 @@ public class DummyDataSeeder implements ApplicationRunner {
     private void seedLikesIfEmpty() {
         if (noteLikeRepository.count() > 0) return;
         Random random = new Random(7);
-        List<ReadingNote> publicNotes = readingNoteRepository.findTop200ByPublicNoteTrueOrderByCreatedAtDesc();
+        List<ReadingNote> publicNotes = readingNoteRepository.findTop200ByPublicNoteTrueAndHiddenFalseOrderByCreatedAtDesc();
         int count = 0;
         for (int i = 1; i <= NICKNAMES.length; i++) {
             Optional<User> found = userRepository.findByKakaoId((long) -i);

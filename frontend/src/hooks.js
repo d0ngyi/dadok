@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { updateNote,
+  checkNickname,
   createQuote,
   deleteQuote,
   fetchQuotes,
@@ -156,9 +157,11 @@ export function useWishlist(user) {
   // isbn 으로 이미 담긴 책인지 찾기
   const findWish = useCallback((isbn) => wishes.find((w) => w.book.isbn === isbn), [wishes])
 
+  // 담기. 이미 읽는 중이거나 완독한 책이면 서버가 그 상태를 그대로 돌려준다 (status 로 구분)
   const add = useCallback(async (book) => {
     const saved = await addWish(book)
-    setWishes((prev) => [saved, ...prev.filter((w) => w.id !== saved.id)])
+    if (saved.status === 'WISH') setWishes((prev) => [saved, ...prev.filter((w) => w.id !== saved.id)])
+    return saved
   }, [])
 
   const remove = useCallback(async (id) => {
@@ -166,7 +169,10 @@ export function useWishlist(user) {
     setWishes((prev) => prev.filter((w) => w.id !== id))
   }, [])
 
-  return { wishes, findWish, add, remove }
+  // 읽기 시작해서 '읽는 중'이 된 책을 목록에서만 뺀다 (서버에서는 같은 줄의 상태가 바뀐 것)
+  const forget = useCallback((id) => setWishes((prev) => prev.filter((w) => w.id !== id)), [])
+
+  return { wishes, findWish, add, remove, forget }
 }
 
 // 책 검색 자동완성: 입력이 멈추고 0.3초 뒤에 카카오 검색
@@ -264,4 +270,33 @@ export function useQuotes(user, isbn) {
   }, [])
 
   return { quotes, error, add, remove }
+}
+
+// 닉네임을 입력하는 동안 0.4초 쉬었다가 서버에 "쓸 수 있는지" 물어본다 → { check, checking }
+export function useNicknameCheck(nickname, enabled = true) {
+  const [check, setCheck] = useState(null) // { available, message }
+  const [checking, setChecking] = useState(false)
+
+  useEffect(() => {
+    const value = nickname.trim()
+    if (!enabled || !value) {
+      setCheck(null)
+      setChecking(false)
+      return
+    }
+    let ignore = false
+    setChecking(true)
+    const timer = setTimeout(() => {
+      checkNickname(value)
+        .then((result) => !ignore && setCheck(result))
+        .catch(() => !ignore && setCheck(null))
+        .finally(() => !ignore && setChecking(false))
+    }, 400)
+    return () => {
+      ignore = true
+      clearTimeout(timer)
+    }
+  }, [nickname, enabled])
+
+  return { check, checking }
 }

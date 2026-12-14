@@ -54,6 +54,14 @@ public class ReadingNote {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    // 신고가 3건 이상 쌓이면 자동으로 숨긴다 (둘러보기·리뷰 목록에서 빠짐, 작성자 본인에게는 그대로 보임)
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean hidden;
+
+    public void hide() {
+        this.hidden = true;
+    }
+
     public ReadingNote(User user, Book book, String bookTitle, LocalDate readDate, Integer page, boolean finished, boolean publicNote, String content) {
         this.user = user;
         this.book = book;

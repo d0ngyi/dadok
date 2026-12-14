@@ -2,6 +2,7 @@ package com.dadok.controller;
 
 import com.dadok.dto.FeedHighlightsResponseDTO;
 import com.dadok.dto.FeedPageResponseDTO;
+import com.dadok.dto.PublicNoteResponseDTO;
 import com.dadok.service.FeedService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -21,14 +22,21 @@ public class FeedController {
 
     private final FeedService feedService;
 
-    // GET /api/feed?sort=latest|finished|popular&isbn=&page=0&size=12
+    // GET /api/feed?sort=latest|finished|popular|following&isbn=&writerId=&page=0&size=12
     @GetMapping
     public FeedPageResponseDTO getFeed(@AuthenticationPrincipal OAuth2User principal,
                                        @RequestParam(defaultValue = "latest") String sort,
                                        @RequestParam(required = false) String isbn,
+                                       @RequestParam(required = false) Long writerId,
                                        @RequestParam(defaultValue = "0") int page,
                                        @RequestParam(defaultValue = "12") int size) {
-        return feedService.getPublicNotes(isbn, sort, userIdOrNull(principal), page, size);
+        return feedService.getPublicNotes(isbn, sort, writerId, userIdOrNull(principal), page, size);
+    }
+
+    // GET /api/feed/{noteId} → 공개 기록 하나 (공유 링크용)
+    @GetMapping("/{noteId}")
+    public PublicNoteResponseDTO getNote(@AuthenticationPrincipal OAuth2User principal, @PathVariable Long noteId) {
+        return feedService.getPublicNote(noteId, userIdOrNull(principal));
     }
 
     // GET /api/feed/highlights

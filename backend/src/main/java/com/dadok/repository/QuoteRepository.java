@@ -3,6 +3,9 @@ package com.dadok.repository;
 import com.dadok.entity.Quote;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Modifying;
 
 import java.util.List;
 
@@ -15,4 +18,9 @@ public interface QuoteRepository extends JpaRepository<Quote, Long> {
     // 한 책의 문장만
     @EntityGraph(attributePaths = "book")
     List<Quote> findAllByUserIdAndBookIsbnOrderByCreatedAtDescIdDesc(Long userId, String isbn);
+
+    // 회원 탈퇴
+    @Modifying
+    @Query("delete from Quote x where x.user.id = :userId")
+    void deleteAllByUserId(@Param("userId") Long userId);
 }
