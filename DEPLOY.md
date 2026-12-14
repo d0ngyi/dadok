@@ -38,9 +38,8 @@ Railway는 Dockerfile과 PostgreSQL을 클릭 몇 번으로 붙일 수 있어요
 | `KAKAO_API_KEY` | 카카오 REST API 키 | 책 검색 + 카카오 로그인 (필수) |
 | `KAKAO_CLIENT_SECRET` | 카카오 Client Secret | 카카오 콘솔에서 켰다면 |
 | `APP_PUBLIC_URL` | `https://내주소` (끝에 `/` 없이) | 메일 속 링크 주소 |
-| `SPRING_MAIL_HOST` | `smtp.gmail.com` | 메일 보내기 (선택, 3번 참고) |
-| `SPRING_MAIL_USERNAME` | 보내는 Gmail 주소 | 〃 |
-| `SPRING_MAIL_PASSWORD` | Gmail **앱 비밀번호** 16자리 | 〃 |
+| `BREVO_API_KEY` | Brevo API 키 | 메일 보내기 (선택, 3번 참고) |
+| `APP_MAIL_FROM` | Brevo 에서 인증한 보내는 주소 (다독 Gmail) | 〃 |
 | `DADOK_DEMO_ENABLED` | `true` | (선택) 체험 계정·예시 데이터 넣기 |
 
 > `Postgres`는 DB 서비스 이름이에요. 이름을 바꿨다면 그 이름으로 적어요.
@@ -63,17 +62,21 @@ DB는 Render PostgreSQL을 만들고 접속 정보를 `jdbc:postgresql://호스�
 
 메뉴 이름은 콘솔 개편에 따라 조금 다를 수 있어요. 카카오 로그인이 `redirect_uri mismatch` 로 실패하면 이 주소가 한 글자라도 다른 거예요.
 
-## 3. 진짜 메일 보내기 (Gmail)
+## 3. 진짜 메일 보내기 (Brevo)
 
-메일 설정이 없으면 메일 대신 **서버 로그**에 링크가 찍혀요 (`[메일 - 개발 모드]`). 혼자 테스트할 땐 이것도 괜찮아요.
-실제 사용자에게 보내려면:
+메일 설정이 없으면 메일 대신 **서버 로그**에 링크가 찍혀요 (`[메일 - 개발 모드]`).
 
-1. 보낼 Gmail 계정에 **2단계 인증**을 켜요 (앱 비밀번호를 만들려면 필수예요).
-2. Google 계정 → 보안 → **앱 비밀번호** 에서 새로 만들기 → 16자리 비밀번호가 나와요.
-3. 위 표의 `SPRING_MAIL_HOST`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` 를 넣어요.
-   Gmail 로그인 비밀번호가 아니라 **앱 비밀번호**를 넣어야 해요.
+**Railway 는 Free·체험·Hobby 플랜에서 SMTP(Gmail 587 포트)를 막아 둬요** ([안내](https://docs.railway.com/networking/outbound-networking)).
+그래서 배포에서는 https 로 보내는 **Brevo 웹 API** 를 써요. 하루 300통까지 무료예요.
 
-Gmail은 하루에 보낼 수 있는 양이 정해져 있어요. 사용자가 많아지면 메일 전송 서비스(Resend, SendGrid 등)로 바꾸는 게 좋아요. 그때도 `SPRING_MAIL_*` 값만 바꾸면 돼요.
+1. [brevo.com](https://www.brevo.com) 가입 (다독 Gmail 로 가입하면 편해요)
+2. **Senders, domains & dedicated IPs → Senders → Add a sender** 에서 다독 Gmail 을 보내는 주소로 추가 → Gmail 로 온 확인 메일의 링크 누르기
+3. **SMTP & API → API Keys → Generate a new API key** 로 키 만들기 (`xkeysib-` 로 시작)
+4. Railway Variables 에 `BREVO_API_KEY` = 그 키, `APP_MAIL_FROM` = 2번에서 인증한 주소
+5. 다시 배포 → 로그에 `[메일] Brevo 로 보냈어요` 가 찍히면 성공
+
+> 내 컴퓨터에서는 지금처럼 Gmail 앱 비밀번호(`spring.mail.*`)로 보내도 돼요. `BREVO_API_KEY` 가 있으면 Brevo 가 먼저 쓰여요.
+> 처음 며칠은 스팸함으로 갈 수 있어요. 나중에 내 도메인을 사면 Brevo 에 도메인을 인증해서 더 잘 도착하게 할 수 있어요.
 
 ## 4. 배포 뒤 점검
 
