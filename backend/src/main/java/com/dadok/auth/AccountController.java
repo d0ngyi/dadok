@@ -19,6 +19,14 @@ import org.springframework.web.bind.annotation.*;
 public class AccountController {
 
     private final AccountService accountService;
+    private final AccountRecoveryService recoveryService;
+
+    // POST /api/users/me/verify-email/resend : 인증 메일 다시 보내기 (1분에 한 번) → 204
+    @PostMapping("/verify-email/resend")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resendVerification(@AuthenticationPrincipal OAuth2User principal) {
+        recoveryService.resendVerification(userId(principal));
+    }
 
     // PATCH /api/users/me/password : { currentPassword, newPassword } (이메일 회원만)
     @PatchMapping("/password")

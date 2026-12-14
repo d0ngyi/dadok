@@ -46,7 +46,7 @@ class AuthServiceUnitTest {
     void 가입하면_비밀번호는_암호화해서_저장하고_이메일은_소문자로() {
         given(userRepository.save(any(User.class))).willAnswer(inv -> inv.getArgument(0));
 
-        User user = authService.signup(new SignupRequestDTO("  Dongi@Example.com ", "booklover1", "동이"));
+        User user = authService.signup(new SignupRequestDTO("  Dongi@Example.com ", "booklover1", "동이", true, true));
 
         assertThat(user.getEmail()).isEqualTo("dongi@example.com");
         assertThat(user.getPassword()).isNotEqualTo("booklover1").startsWith("{bcrypt}");
@@ -56,7 +56,16 @@ class AuthServiceUnitTest {
 
     @Test
     void 약한_비밀번호는_가입할_수_없다() {
-        assertThatThrownBy(() -> authService.signup(new SignupRequestDTO("a@b.com", "12345678", "동이")))
+        assertThatThrownBy(() -> authService.signup(new SignupRequestDTO("a@b.com", "12345678", "동이", true, true)))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void 필수_동의를_안_하면_가입할_수_없다() {
+        assertThatThrownBy(() -> authService.signup(new SignupRequestDTO("a@b.com", "booklover1", "동이", true, false)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> authService.signup(new SignupRequestDTO("a@b.com", "booklover1", "동이", null, true)))
                 .isInstanceOf(IllegalArgumentException.class);
         verify(userRepository, never()).save(any());
     }
@@ -65,7 +74,7 @@ class AuthServiceUnitTest {
     void 이미_있는_이메일이면_409() {
         given(userRepository.existsByEmail("a@b.com")).willReturn(true);
 
-        assertThatThrownBy(() -> authService.signup(new SignupRequestDTO("a@b.com", "booklover1", "동이")))
+        assertThatThrownBy(() -> authService.signup(new SignupRequestDTO("a@b.com", "booklover1", "동이", true, true)))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
     }

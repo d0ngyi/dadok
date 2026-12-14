@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ChevronRight, KeyRound, LogOut, TriangleAlert, UserRound } from 'lucide-react'
 import { useAuth } from '../App.jsx'
-import { changePassword, logout, withdraw } from '../api.js'
+import { changePassword, logout, resendVerification, withdraw } from '../api.js'
 import { toast } from '../toast.js'
 import LoginRequired from '../components/LoginRequired.jsx'
 
@@ -37,6 +37,7 @@ export default function SettingsPage() {
             <dt>로그인 방식</dt>
             <dd>{isEmail ? `이메일 · ${user.email}` : '카카오'}</dd>
           </div>
+          {isEmail && <VerifyRow user={user} />}
           <Link to="/welcome" className="settings-link">
             <dt>닉네임</dt>
             <dd>{user.nickname} <ChevronRight size={16} /></dd>
@@ -53,6 +54,39 @@ export default function SettingsPage() {
       </section>
 
       <WithdrawSection isEmail={isEmail} onDone={() => { setUser(null); navigate('/', { replace: true }) }} />
+    </div>
+  )
+}
+
+// 이메일 인증 상태 + 인증 메일 다시 보내기
+function VerifyRow({ user }) {
+  const [sending, setSending] = useState(false)
+  const resend = async () => {
+    setSending(true)
+    try {
+      await resendVerification()
+      toast(`${user.email}로 인증 메일을 다시 보냈어요.`)
+    } catch (err) {
+      toast.error(err.message)
+    } finally {
+      setSending(false)
+    }
+  }
+  return (
+    <div>
+      <dt>이메일 인증</dt>
+      <dd>
+        {user.emailVerified ? (
+          <span className="verify-tag ok">인증 완료</span>
+        ) : (
+          <>
+            <span className="verify-tag">인증 전</span>
+            <button type="button" className="link-btn" onClick={resend} disabled={sending}>
+              {sending ? '보내는 중…' : '인증 메일 다시 보내기'}
+            </button>
+          </>
+        )}
+      </dd>
     </div>
   )
 }

@@ -10,6 +10,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
@@ -51,7 +52,8 @@ public class GlobalExceptionHandler {
     }
 
     // 없는 주소(404), 지원하지 않는 메서드(405) 등 스프링이 이미 상태 코드를 알고 있는 예외는 그 코드 그대로
-    @ExceptionHandler({ErrorResponseException.class, HttpRequestMethodNotSupportedException.class})
+    @ExceptionHandler({ErrorResponseException.class, HttpRequestMethodNotSupportedException.class,
+            NoResourceFoundException.class})
     public ResponseEntity<ErrorResponse> handleSpringError(Exception e) {
         HttpStatus status = HttpStatus.valueOf(((org.springframework.web.ErrorResponse) e).getStatusCode().value());
         return ErrorResponse.of(status, status == HttpStatus.NOT_FOUND ? "없는 주소예요." : status.getReasonPhrase());

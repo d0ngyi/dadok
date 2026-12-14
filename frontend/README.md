@@ -27,7 +27,7 @@ src/
 │   ├── stats.css       # 독서 통계
 │   ├── feed.css        # 둘러보기
 │   ├── quotes.css      # 문장 수집
-│   ├── account.css     # 로그인, 닉네임, 설정, 신고
+│   ├── account.css     # 로그인·회원가입(약관 동의, 비밀번호 강도), 비밀번호 찾기, 이메일 인증, 개인정보처리방침, 닉네임, 설정, 신고
 │   └── community.css   # 댓글 창, 알림, 팔로우, 프로필, 독서 잔디
 ├── components/
 │   ├── Header.jsx      # 로고, 빠른 검색, 다크 모드, 메뉴 (휴대폰에서는 줄어든다)
@@ -53,6 +53,8 @@ src/
 │   ├── NotificationBell.jsx # 헤더의 알림 종 (공감·댓글·새 팔로워, 1분마다 확인)
 │   ├── ReadingHeatmap.jsx # 독서 잔디 (최근 26주, 날마다 기록 수를 초록 진하기로)
 │   ├── HomeSections.jsx # 메인 아래 섹션 (읽고 있는 책, 오늘의 한 페이지, 공감 많은 기록, 소개)
+│   ├── PasswordStrength.jsx # 비밀번호 강도 막대 (4칸)
+│   ├── VerifyBanner.jsx # 이메일 인증 전이면 헤더 아래에 안내 띠 (다시 보내기 / 닫기)
 │   └── LoginRequired.jsx
 └── pages/
     ├── SearchPage.jsx      # /           책 검색
@@ -63,6 +65,10 @@ src/
     ├── ProfilePage.jsx     # /users/:id  독자 프로필 (독서 잔디, 읽는 중·완독한 책, 공개 기록, 팔로우)
     ├── NotePage.jsx        # /n/:id      공개 기록 하나 + 댓글 (알림·공유 링크)
     ├── NicknamePage.jsx    # /welcome    닉네임 정하기 (처음 로그인하면 자동 이동)
+    ├── ForgotPasswordPage.jsx # /forgot-password 비밀번호 찾기 (재설정 메일 받기)
+    ├── ResetPasswordPage.jsx  # /reset-password?token= 새 비밀번호 정하기 (30분, 한 번만)
+    ├── VerifyEmailPage.jsx    # /verify-email?token=  이메일 인증 (24시간)
+    ├── PrivacyPage.jsx        # /privacy    개인정보처리방침 (연락처 CONTACT_EMAIL 은 직접 채워 주세요)
     └── BookDetailPage.jsx  # /books/:isbn 책 상세 + 리뷰 작성·수정·삭제
 ```
 
@@ -71,7 +77,7 @@ src/
 |---|---|
 | 책 검색 | GET /api/books/search?query= |
 | 책 한 권 정보 (새로고침·링크로 들어왔을 때) | GET /api/books/{isbn} |
-| 내 정보 | GET /api/users/me → { id, nickname, nicknameSet, email, loginType: email·kakao } (로그인 안 했으면 401) |
+| 내 정보 | GET /api/users/me → { id, nickname, nicknameSet, email, loginType: email·kakao, emailVerified } (로그인 안 했으면 401) |
 | 리뷰 작성 (책당 1개) | POST /api/reviews |
 | 리뷰 수정 / 삭제 | PUT·DELETE /api/reviews/{id} |
 | 독서노트 목록 | GET /api/notes |
@@ -101,7 +107,11 @@ src/
 | 내 책장 | GET·POST /api/shelf, DELETE /api/shelf/{id} |
 | 문장 수집 | GET /api/quotes (?isbn=), POST /api/quotes, DELETE /api/quotes/{id} |
 | 표지 이미지 프록시 (공유 카드용) | GET /api/images?url= |
-| 이메일 회원가입 (가입 후 바로 로그인) | POST /api/auth/signup { email, password, nickname } |
+| 이메일 회원가입 (가입 후 바로 로그인 + 인증 메일) | POST /api/auth/signup { email, password, nickname, agreePrivacy, agreeAge } (두 동의가 모두 true 여야 함) |
+| 이메일 인증 | POST /api/auth/verify-email { token } → 내 정보 |
+| 인증 메일 다시 보내기 (1분에 한 번) | POST /api/users/me/verify-email/resend → 204 (너무 빠르면 429) |
+| 비밀번호 찾기 메일 | POST /api/auth/password-reset/request { email } → 202 (가입 안 된 이메일이어도 같은 응답) |
+| 새 비밀번호 정하기 | POST /api/auth/password-reset/confirm { token, newPassword } → 204 |
 | 이메일 로그인 (5번 틀리면 10분 잠금 → 429) | POST /api/auth/login { email, password } |
 | 로그아웃 | POST /api/auth/logout |
 | 비밀번호 바꾸기 (이메일 회원만) | PATCH /api/users/me/password { currentPassword, newPassword } → 204 |
@@ -137,3 +147,8 @@ Postman 으로 테스트할 때는 먼저 GET 요청을 한 번 보내 쿠키를
 - 글씨는 12px(0.75rem)보다 작게 쓰지 않는다.
 - `outline: none`을 쓰면 꼭 대신 보이는 포커스 표시를 만든다 (Tab 키로 이동하는 사람을 위해).
 - 페이지는 `App.jsx`에서 `lazy()`로 불러온다. 새 페이지도 같은 방식으로 추가한다.
+
+## 메일 (비밀번호 찾기 · 이메일 인증)
+- 메일 서버 설정(`spring.mail.*`)이 없으면 **개발 모드**: 메일 대신 백엔드 로그에 `[메일 - 개발 모드] … 링크: http://localhost:5173/…` 가 찍혀요. 그 링크를 브라우저에 붙여 넣으면 돼요.
+- 링크에 든 토큰은 DB에 SHA-256 값만 저장하고, 한 번 쓰면 끝이에요. 새로 받으면 예전 링크는 바로 막혀요.
+- 실제로 메일을 보내려면 배포 문서의 Gmail 앱 비밀번호 설정을 따라 주세요.

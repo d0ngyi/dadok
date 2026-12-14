@@ -2,7 +2,10 @@
 // /api 로 시작하는 요청은 vite.config.js 의 프록시 설정 덕분에 localhost:8080 으로 전달된다.
 
 // 카카오 로그인은 페이지 이동이라 프록시를 거치지 않고 서버 주소로 바로 보낸다.
-export const KAKAO_LOGIN_URL = 'http://localhost:8080/oauth2/authorization/kakao'
+// 개발 중(npm run dev)에는 백엔드가 8080 에 따로 떠 있고, 배포하면 같은 주소에서 함께 돌아가요.
+export const KAKAO_LOGIN_URL = import.meta.env.DEV
+  ? 'http://localhost:8080/oauth2/authorization/kakao'
+  : '/oauth2/authorization/kakao'
 
 // 쿠키에서 값 하나 꺼내기
 function readCookie(name) {
@@ -81,8 +84,31 @@ export function createReview(book, review) {
 }
 
 // POST /api/auth/signup : 이메일로 회원가입 → 바로 로그인된 상태로 { id, nickname, nicknameSet } 를 돌려준다
-export function signup(email, password, nickname) {
-  return request('/api/auth/signup', { method: 'POST', body: JSON.stringify({ email, password, nickname }) })
+// agreePrivacy: 개인정보 수집·이용 동의, agreeAge: 만 14세 이상 (둘 다 필수)
+export function signup(email, password, nickname, agreePrivacy, agreeAge) {
+  return request('/api/auth/signup', {
+    method: 'POST',
+    body: JSON.stringify({ email, password, nickname, agreePrivacy, agreeAge }),
+  })
+}
+
+// ===== 비밀번호 찾기 · 이메일 인증 =====
+
+// 재설정 링크 메일 보내기 (가입 안 된 이메일이어도 똑같이 성공으로 답한다)
+export function requestPasswordReset(email) {
+  return request('/api/auth/password-reset/request', { method: 'POST', body: JSON.stringify({ email }) })
+}
+// 메일의 링크로 새 비밀번호 정하기
+export function confirmPasswordReset(token, newPassword) {
+  return request('/api/auth/password-reset/confirm', { method: 'POST', body: JSON.stringify({ token, newPassword }) })
+}
+// 메일의 링크로 이메일 인증 → 회원 정보
+export function verifyEmail(token) {
+  return request('/api/auth/verify-email', { method: 'POST', body: JSON.stringify({ token }) })
+}
+// 인증 메일 다시 보내기 (로그인 필요, 1분에 한 번)
+export function resendVerification() {
+  return request('/api/users/me/verify-email/resend', { method: 'POST' })
 }
 
 // POST /api/auth/login : 이메일 로그인 (틀리면 401, 여러 번 틀리면 429)

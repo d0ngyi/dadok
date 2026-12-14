@@ -40,6 +40,13 @@ public class User {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    // 이메일 인증을 마쳤는지 (카카오 회원은 상관없음). 기존 회원 줄이 있어도 표에 칸을 더할 수 있게 기본값 false
+    @Column(nullable = false, columnDefinition = "boolean not null default false")
+    private boolean emailVerified;
+
+    // 개인정보 수집·이용 동의와 만 14세 이상 확인을 받은 때 (이메일 가입)
+    private LocalDateTime termsAgreedAt;
+
     // 알림을 마지막으로 열어 본 때. 이보다 나중에 생긴 공감·댓글·팔로우가 '새 알림'
     private LocalDateTime notificationsReadAt;
 
@@ -55,7 +62,12 @@ public class User {
         user.email = email;
         user.password = encodedPassword;
         user.nicknameSet = true;
+        user.termsAgreedAt = LocalDateTime.now();
         return user;
+    }
+
+    public void verifyEmail() {
+        this.emailVerified = true;
     }
 
     public void markNotificationsRead() {

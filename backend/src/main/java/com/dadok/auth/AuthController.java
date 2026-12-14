@@ -1,6 +1,9 @@
 package com.dadok.auth;
 
 import com.dadok.dto.LoginRequestDTO;
+import com.dadok.dto.PasswordResetDTOs.ResetConfirm;
+import com.dadok.dto.PasswordResetDTOs.ResetRequest;
+import com.dadok.dto.PasswordResetDTOs.VerifyEmail;
 import com.dadok.dto.SignupRequestDTO;
 import com.dadok.dto.UserResponseDTO;
 import com.dadok.entity.User;
@@ -28,6 +31,7 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final AccountRecoveryService recoveryService;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
     // POST /api/auth/signup : { email, password, nickname } → 가입하고 바로 로그인
@@ -35,8 +39,29 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponseDTO signup(@RequestBody SignupRequestDTO dto, HttpServletRequest request, HttpServletResponse response) {
         User user = authService.signup(dto);
+        recoveryService.sendVerification(user); // 인증 메일 (인증 전에도 바로 쓸 수 있다)
         startSession(user, request, response);
         return UserResponseDTO.from(user);
+    }
+
+    // POST /api/auth/password-reset/request : { email } → 늘 202 (가입 여부를 알려 주지 않는다)
+    @PostMapping("/password-reset/request")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void requestPasswordReset(@RequestBody ResetRequest dto) {
+        recoveryService.requestPasswordReset(dto.email());
+    }
+
+    // POST /api/auth/password-reset/confirm : { token, newPassword } → 204
+    @PostMapping("/password-reset/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void confirmPasswordReset(@RequestBody ResetConfirm dto) {
+        recoveryService.resetPassword(dto.token(), dto.newPassword());
+    }
+
+    // POST /api/auth/verify-email : { token } → 인증된 회원 정보
+    @PostMapping("/verify-email")
+    public UserResponseDTO verifyEmail(@RequestBody VerifyEmail dto) {
+        return UserResponseDTO.from(recoveryService.verifyEmail(dto.token()));
     }
 
     // POST /api/auth/login : { email, password }

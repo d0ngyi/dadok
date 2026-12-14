@@ -31,6 +31,7 @@ public class AccountService {
     private final ReportRepository reportRepository;
     private final NoteCommentRepository commentRepository;
     private final FollowRepository followRepository;
+    private final AuthTokenRepository authTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JdbcTemplate jdbc;
 
@@ -67,6 +68,7 @@ public class AccountService {
         noteLikeRepository.deleteAllByUserIdOrNoteIdIn(userId, noteIds.isEmpty() ? List.of(-1L) : noteIds);
         commentRepository.deleteAllByUserIdOrNoteIdIn(userId, noteIds.isEmpty() ? List.of(-1L) : noteIds);
         followRepository.deleteAllByUser(userId);
+        authTokenRepository.deleteAllByUserId(userId);
         reportRepository.deleteAllByReporterId(userId);
         if (!noteIds.isEmpty()) reportRepository.deleteAllByTarget(Report.TargetType.NOTE, noteIds);
         if (!reviewIds.isEmpty()) reportRepository.deleteAllByTarget(Report.TargetType.REVIEW, reviewIds);

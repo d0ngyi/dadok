@@ -51,8 +51,12 @@ public class SecurityConfig {
 
                 // 카카오 로그인 설정
                 .oauth2Login(oauth -> oauth
+                        // 로그인 화면은 React 가 그린다. (이걸 안 적으면 Spring 이 /login 에 자기 기본 화면을 띄워서
+                        // 배포했을 때 우리 로그인 화면 대신 그게 보인다)
+                        .loginPage("/login")
                         .userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2UserService))
                         .defaultSuccessUrl(frontendUrl + "/", true) // 로그인 성공하면 프론트 첫 화면으로 이동
+                        .failureUrl(frontendUrl + "/login?error")    // 실패하면 로그인 화면에 안내 문구
                 )
 
                 // 로그아웃: POST /api/auth/logout → 세션을 지우고 200만 돌려준다 (화면 이동은 프론트가 처리)

@@ -39,6 +39,9 @@ public class AuthService {
             throw new IllegalArgumentException("이메일 형식이 올바르지 않아요.");
         }
         validatePassword(dto.password());
+        if (!Boolean.TRUE.equals(dto.agreePrivacy()) || !Boolean.TRUE.equals(dto.agreeAge())) {
+            throw new IllegalArgumentException("필수 항목(개인정보 수집·이용 동의, 만 14세 이상)에 동의해 주세요.");
+        }
         NicknameCheckResponseDTO nickname = userService.check(dto.nickname(), null); // 카카오 가입과 같은 닉네임 규칙
         if (!nickname.available()) {
             throw new IllegalArgumentException(nickname.message());

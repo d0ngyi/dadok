@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { BookOpen, Check, Eye, EyeOff, Loader2, X } from 'lucide-react'
+import PasswordStrength from '../components/PasswordStrength.jsx'
 import { useAuth } from '../App.jsx'
 import { KAKAO_LOGIN_URL, loginWithEmail, signup } from '../api.js'
 import { useNicknameCheck } from '../hooks.js'
@@ -14,14 +15,20 @@ const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).{8,64}$/ // 서버(AuthService)�
 export default function LoginPage() {
   const { user, setUser, authChecked } = useAuth()
   const navigate = useNavigate()
-  const { state } = useLocation()
+  const { state, search } = useLocation()
   const [mode, setMode] = useState('login') // 'login' | 'signup'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [password2, setPassword2] = useState('') // 비밀번호 확인 (가입)
   const [nickname, setNickname] = useState('')
+  const [agreePrivacy, setAgreePrivacy] = useState(false)
+  const [agreeAge, setAgreeAge] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
+  // 카카오 로그인에 실패하면 서버가 /login?error 로 돌려보내요
+  const [error, setError] = useState(() =>
+    new URLSearchParams(search).has('error') ? '카카오 로그인에 실패했어요. 잠시 뒤 다시 시도해 주세요.' : '',
+  )
   const isSignup = mode === 'signup'
   const { check, checking } = useNicknameCheck(nickname, isSignup)
 
@@ -30,7 +37,11 @@ export default function LoginPage() {
 
   const emailOk = EMAIL_RULE.test(email.trim())
   const passwordOk = PASSWORD_RULE.test(password)
-  const canSubmit = isSignup ? emailOk && passwordOk && check?.available && !checking : email.trim() && password
+  const sameOk = password2 !== '' && password === password2
+  const agreedAll = agreePrivacy && agreeAge
+  const canSubmit = isSignup
+    ? emailOk && passwordOk && sameOk && check?.available && !checking && agreedAll
+    : email.trim() && password
 
   const switchMode = (next) => {
     setMode(next)
@@ -44,14 +55,15 @@ export default function LoginPage() {
     setError('')
     try {
       const me = isSignup
-        ? await signup(email.trim(), password, nickname.trim())
+        ? await signup(email.trim(), password, nickname.trim(), agreePrivacy, agreeAge)
         : await loginWithEmail(email.trim(), password)
       setUser(me)
-      toast(isSignup ? `${me.nickname} 님, 환영해요!` : `${me.nickname} 님, 다시 만나 반가워요.`)
+      toast(isSignup ? `${me.nickname} 님, 환영해요! ${me.email}로 인증 메일을 보냈어요.` : `${me.nickname} 님, 다시 만나 반가워요.`)
       navigate(state?.from ?? (isSignup ? '/notes' : '/'), { replace: true })
     } catch (err) {
       setError(err.message || '잠시 후 다시 시도해 주세요.')
       setPassword('')
+      setPassword2('')
     } finally {
       setSaving(false)
     }
@@ -103,12 +115,33 @@ export default function LoginPage() {
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
-            {isSignup && password && (
-              <small className={`field-help ${passwordOk ? 'ok' : 'bad'}`}>
-                {passwordOk ? '안전한 비밀번호예요.' : '영문과 숫자를 섞어 8자 이상으로 정해 주세요.'}
-              </small>
+            {isSignup && password && !passwordOk && (
+              <small className="field-help bad">영문과 숫자를 섞어 8자 이상으로 정해 주세요.</small>
             )}
+            {isSignup && passwordOk && <PasswordStrength password={password} />}
           </label>
+
+          {isSignup && (
+            <label className="field">
+              <span>비밀번호 확인</span>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password2}
+                onChange={(e) => setPassword2(e.target.value)}
+                placeholder="한 번 더 입력해 주세요"
+                autoComplete="new-password"
+              />
+              {password2 && (
+                <small className={`field-help ${sameOk ? 'ok' : 'bad'}`}>
+                  {sameOk ? '비밀번호가 같아요.' : '위에 적은 비밀번호와 달라요.'}
+                </small>
+              )}
+            </label>
+          )}
+
+          {!isSignup && (
+            <Link to="/forgot-password" state={{ email: email.trim() }} className="auth-forgot">비밀번호를 잊으셨나요?</Link>
+          )}
 
           {isSignup && (
             <label className="field">
@@ -128,6 +161,32 @@ export default function LoginPage() {
               </div>
               {check && <small className={`field-help ${check.available ? 'ok' : 'bad'}`}>{check.message}</small>}
             </label>
+          )}
+
+          {isSignup && (
+            <fieldset className="agree-box">
+              <legend className="sr-only">약관 동의</legend>
+              <label className="agree-all">
+                <input
+                  type="checkbox"
+                  checked={agreedAll}
+                  onChange={(e) => {
+                    setAgreePrivacy(e.target.checked)
+                    setAgreeAge(e.target.checked)
+                  }}
+                />
+                <b>모두 동의해요</b>
+              </label>
+              <label>
+                <input type="checkbox" checked={agreePrivacy} onChange={(e) => setAgreePrivacy(e.target.checked)} />
+                <span>[필수] 개인정보 수집·이용에 동의해요</span>
+                <Link to="/privacy" target="_blank" className="agree-view">보기</Link>
+              </label>
+              <label>
+                <input type="checkbox" checked={agreeAge} onChange={(e) => setAgreeAge(e.target.checked)} />
+                <span>[필수] 만 14세 이상이에요</span>
+              </label>
+            </fieldset>
           )}
 
           {error && <p className="error">{error}</p>}

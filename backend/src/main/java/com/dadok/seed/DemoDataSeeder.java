@@ -120,6 +120,10 @@ public class DemoDataSeeder {
     public void seed() {
         Optional<User> existing = userRepository.findByEmail(DEMO_EMAIL);
         if (existing.isPresent()) {
+            if (!existing.get().isEmailVerified()) {
+                existing.get().verifyEmail(); // 체험 계정에는 인증 안내 띠를 띄우지 않아요
+                userRepository.save(existing.get());
+            }
             if (commentRepository.count() == 0) {
                 seedCommunity(existing.get(), prepareReaders(), new Random(7));
             }
@@ -138,7 +142,9 @@ public class DemoDataSeeder {
         List<User> readers = prepareReaders();
 
         // ===== 1. 체험 계정 =====
-        User demo = userRepository.save(User.ofEmail(DEMO_EMAIL, passwordEncoder.encode(DEMO_PASSWORD), "다독체험"));
+        User demoUser = User.ofEmail(DEMO_EMAIL, passwordEncoder.encode(DEMO_PASSWORD), "다독체험");
+        demoUser.verifyEmail(); // 체험 계정은 인증된 것으로 둬요
+        User demo = userRepository.save(demoUser);
         List<Book> mine = new ArrayList<>(books);
         Collections.shuffle(mine, random);
         List<Book> reading = mine.subList(0, 3);
