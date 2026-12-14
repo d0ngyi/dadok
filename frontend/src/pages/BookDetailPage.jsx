@@ -23,15 +23,19 @@ export default function BookDetailPage() {
   const { isbn } = useParams()
   const [fetchedBook, setFetchedBook] = useState(null)
   const [bookError, setBookError] = useState('')
-  const book = state?.book?.isbn === isbn ? state.book : fetchedBook
+  // 넘겨받은 정보에 출판사·출간일이 없으면(메인 부채꼴 책, 인기 책 목록처럼 요약 정보만 있을 때)
+  // 표지와 제목은 바로 보여 주고, 나머지는 서버에서 받아와 채운다
+  const passed = state?.book?.isbn === isbn ? state.book : null
+  const complete = passed && 'publisher' in passed
+  const book = fetchedBook?.isbn === isbn ? fetchedBook : passed
 
   useEffect(() => {
-    if (state?.book?.isbn === isbn) return
+    if (complete) return
     setBookError('')
     fetchBook(isbn)
       .then(setFetchedBook)
       .catch((err) => setBookError(err.status === 404 ? '책 정보를 찾을 수 없어요.' : err.message))
-  }, [isbn, state])
+  }, [isbn, complete])
   const [reviewData, setReviewData] = useState(null) // { averageRating, reviewCount, reviews }
   const [publicNotes, setPublicNotes] = useState(null)
   const [tab, setTab] = useState('reviews') // 'reviews' | 'notes'
@@ -58,7 +62,7 @@ export default function BookDetailPage() {
   // 내가 이미 쓴 리뷰 (있으면 새 리뷰 폼 대신 안내)
   const myReview = user && reviewData?.reviews.find((r) => r.writerId === user.id)
 
-  if (bookError) {
+  if (bookError && !book) {
     return (
       <div className="center">
         <p className="muted">{bookError}</p>
