@@ -37,7 +37,7 @@ export default function QuoteCard({ quote, onShare, onDelete, showBook = true })
 // 공유 카드에 넣을 데이터 (QuotesPage, NoteBookPage 가 같이 쓴다)
 export function quoteShareData(quote, nickname) {
   return {
-    label: '밑줄 긋기',
+    label: '문장 수집',
     title: quote.bookTitle,
     author: quote.author,
     thumbnailUrl: quote.thumbnailUrl,

@@ -6,6 +6,7 @@ import TabBar from './components/TabBar.jsx'
 import CommandMenu from './components/CommandMenu.jsx'
 import { useTheme } from './theme.js'
 import Toaster from './components/Toaster.jsx'
+import ConfirmDialog from './components/ConfirmDialog.jsx'
 import VerifyBanner from './components/VerifyBanner.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { fetchMe } from './api.js'
@@ -101,6 +102,7 @@ export default function App() {
         </footer>
         <TabBar />
         <Toaster />
+        <ConfirmDialog />
         <CommandMenu open={commandOpen} setOpen={setCommandOpen} theme={theme} toggleTheme={toggleTheme} />
       </div>
       </MotionConfig>

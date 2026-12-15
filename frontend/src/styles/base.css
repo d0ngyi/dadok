@@ -373,3 +373,11 @@ kbd {
   animation: none;
   mix-blend-mode: normal;
 }
+
+/* ----- 확인 창 (ConfirmDialog) ----- */
+.confirm-modal { width: min(380px, 100%); padding: 24px 22px 20px; }
+.confirm-modal h3 { font-size: 1.08rem; font-weight: 700; line-height: 1.45; }
+.confirm-modal p { margin-top: 8px; font-size: 0.92rem; line-height: 1.6; }
+.confirm-modal .modal-actions { margin-top: 22px; }
+.btn-danger { background: var(--error); color: #fff; }
+.btn-danger:hover:not(:disabled) { filter: brightness(0.93); }

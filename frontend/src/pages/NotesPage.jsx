@@ -9,6 +9,7 @@ import BookCover from '../components/BookCover.jsx'
 import BookSearchInput from '../components/BookSearchInput.jsx'
 import LoginRequired from '../components/LoginRequired.jsx'
 import { toast } from '../toast.js'
+import { confirm } from '../confirm.js'
 import { SkeletonBooks } from '../components/Skeleton.jsx'
 
 // /notes : 내 책장. 위에서 책을 추가하고, 책을 누르면 그 책의 기록 화면(/notes/book)으로
@@ -99,10 +100,13 @@ export default function NotesPage() {
   }
 
   const handleRemoveShelf = async (book) => {
-    const msg = book.notes.length
-      ? '책장에서 뺄까요? 이 책의 기록은 지워지지 않아서 책장에 계속 보여요.'
-      : '책장에서 뺄까요?'
-    if (!window.confirm(msg)) return
+    const ok = await confirm({
+      title: '책장에서 뺄까요?',
+      message: `『${book.title}』${book.notes.length ? ' · 이 책의 기록은 지워지지 않아서 책장에 계속 보여요.' : ''}`,
+      confirmText: '빼기',
+      danger: true,
+    })
+    if (!ok) return
     await removeShelf(book.shelfId)
       .then(() => toast.info('책장에서 뺐어요.'))
       .catch(() => toast.error('책장에서 빼지 못했어요.'))

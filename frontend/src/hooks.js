@@ -20,6 +20,7 @@ import { updateNote,
 } from './api.js'
 import { bookKeyOf, sortNotes } from './notes.js'
 import { deleteWithUndo, toast } from './toast.js'
+import { confirm } from './confirm.js'
 
 // 내 독서노트 + 완독 목록을 불러오고, 추가/삭제/완독 처리까지 관리하는 커스텀 훅
 // (독서노트 첫 화면과 책별 화면이 같이 쓴다)
@@ -98,7 +99,7 @@ export function useMyNotes(user, onUnauthorized) {
 
   const unfinishBook = useCallback(
     async (finished) => {
-      if (!window.confirm('완독을 취소할까요?')) return
+      if (!(await confirm({ title: '완독을 취소할까요?', confirmText: '완독 취소', danger: true }))) return
       try {
         await cancelFinished(finished.id)
         setFinishedList((prev) => prev.filter((f) => f.id !== finished.id))
